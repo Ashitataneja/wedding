@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -36,5 +37,19 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # While Settings > Pages > Source is still "Deploy from a branch", GitHub also
+      # publishes the raw source on every push, which shows a blank page. Wait for
+      # that run to finish so this built site is always published last.
+      - name: Wait for GitHub's branch deploy to finish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 40); do
+            busy=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=${{ github.sha }}&per_page=50" \
+              --jq '[.workflow_runs[] | select(.name == "pages build and deployment" and .status != "completed")] | length')
+            echo "branch deploys still running: $busy"
+            [ "$busy" = "0" ] && [ "$i" -gt 3 ] && break
+            sleep 10
+          done
       - id: deployment
         uses: actions/deploy-pages@v4
