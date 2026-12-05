@@ -15,7 +15,32 @@
     "invite_blessing": "TODO: With the blessings of our families",
     "invite_line": "TODO: Aapko humari shaadi mein aana hai!",
     "invite_events_title": "Join us for",
-    "skip": "Skip"
+    "skip": "Skip",
+    "s03_line": "are getting married!",
+    "story_title": "Our story",
+    "story_hint": "Tap a stamp to turn it over",
+    "haldi_title": "Haldi",
+    "haldi_hint": "Tap the haldi bowl",
+    "mehendi_title": "Mehendi",
+    "mehendi_hint": "Draw on the hand with your finger, then find our initials",
+    "mehendi_found": "Mil gaya!",
+    "mehendi_skip": "Fill it in for me",
+    "sangeet_title": "Sangeet",
+    "sangeet_hint": "Play the cassette",
+    "wedding_title": "Shubh Vivah",
+    "baraat_title": "The baraat",
+    "baraat_hint": "Tap a player",
+    "pheras_title": "Saat pheras",
+    "pheras_hint": "Drag the scarf to tie the knot",
+    "countdown_title": "Counting down to",
+    "countdown_after": "Thank you for celebrating with us",
+    "days": "Days",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "blessings_title": "With the blessings of",
+    "bride_family": "The bride's family",
+    "groom_family": "The groom's family",
+    "blessings_line": "We can't wait to celebrate with you"
   },
   "events": [
     {
@@ -64,10 +89,18 @@
     }
   ],
   "story": [
-    { "caption": "TODO: Story moment 1 caption" },
-    { "caption": "TODO: Story moment 2 caption" },
-    { "caption": "TODO: Story moment 3 caption" },
-    { "caption": "TODO: Story moment 4 caption" }
+    {
+      "caption": "TODO: Story moment 1 caption"
+    },
+    {
+      "caption": "TODO: Story moment 2 caption"
+    },
+    {
+      "caption": "TODO: Story moment 3 caption"
+    },
+    {
+      "caption": "TODO: Story moment 4 caption"
+    }
   ],
   "families": {
     "bride": "TODO: Bride's family names",

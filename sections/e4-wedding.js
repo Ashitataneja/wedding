@@ -1,0 +1,285 @@
+// E4 Wedding, three screens: the car arrives, the baraat, the pheras.
+import { layer, frames, el } from '../src/core/assets.js';
+import { gsap, ScrollTrigger, Draggable, reduced, rand, wait } from '../src/core/motion.js';
+import { sound } from '../src/core/sound.js';
+import { content, formatDate, formatTime } from '../src/core/guest.js';
+import { petalsFrom, lightDiya } from '../src/core/nature.js';
+
+// Car timing (seconds). Adjust these to match the reference reel.
+const CAR = { drive: 2.8, brake: 0.9, door: 0.35, walk: 1.6, gates: 1.8 };
+const ROUNDS = 7;
+
+export function initE4({ arts, parrot, ev }) {
+  car(arts[0], parrot, ev);
+  baraat(arts[1], parrot);
+  pheras(arts[2], parrot);
+}
+
+/* ------------------------------------------------------------------ car -- */
+function car(art, parrot, ev) {
+  const c = content.copy;
+  layer(art, 'E4_bg_gate', { l: 0, t: 0, w: 100, alt: '' });
+  const inArch = el('div', 'arch-text', art);
+  el('h2', 'heading', inArch, { text: c.wedding_title });
+  el('p', 'note', inArch, { text: `${formatDate(ev)} · ${formatTime(ev)}` });
+  el('p', 'note small', inArch, { text: ev.venue });
+
+  const gL = layer(art, 'E4_gate_left', { l: 24.5, t: 34, w: 26, h: 48, alt: '' });
+  const gR = layer(art, 'E4_gate_right', { l: 49.5, t: 34, w: 26, h: 48, alt: '' });
+  gsap.set([gL.firstChild, gR.firstChild], { transformPerspective: 900 });
+  gsap.set(gL.firstChild, { transformOrigin: '0% 50%' });
+  gsap.set(gR.firstChild, { transformOrigin: '100% 50%' });
+
+  // car = wheels + body, moved as one; the body pitches on its springs
+  const carW = 88, carH = (carW * 421) / 800 / 1.5;
+  const rig = el('div', 'layer car-rig', art);
+  Object.assign(rig.style, { left: '6%', top: 92 - carH + '%', width: carW + '%', height: carH + '%' });
+  const wheels = [21.8, 81.8].map((x) => {
+    const w = layer(rig, 'E4_wheel', { l: x - 8, t: 87 - 15.2, w: 16, h: 30.4, alt: '' });
+    return w.firstChild;
+  });
+  const body = frames(rig, ['E4_car_body', 'E4_car_door_open'], { l: 0, t: 0, w: 100, h: 100, alt: 'A white wedding car decorated with marigolds' });
+  const groom = frames(art, ['E4_groom_step_1', 'E4_groom_step_2'], { cx: 62, t: 70, w: 14, alt: `${content.couple.groom} in a sherwani and safa` });
+  groom.style.zIndex = 7; // in front of the car
+  gsap.set(groom, { autoAlpha: 0 });
+
+  const W = () => art.offsetWidth;
+  const wheelD = () => W() * carW * 0.16 / 100;
+
+  async function play() {
+    if (reduced) {
+      body.show(1);
+      gsap.to(groom, { autoAlpha: 1, duration: 0.4 });
+      gsap.to([gL, gR], { autoAlpha: 0, duration: 0.5 });
+      return;
+    }
+    const start = -W() * 1.1;
+    gsap.set(rig, { x: start });
+    let puffT = 0;
+    // drive in, easing off the accelerator, wheels rolling without slipping
+    await gsap.to(rig, {
+      x: 0,
+      duration: CAR.drive,
+      ease: 'power3.out',
+      onUpdate() {
+        const x = gsap.getProperty(rig, 'x');
+        const rot = (x / (Math.PI * wheelD())) * 360;
+        wheels.forEach((w) => gsap.set(w, { rotation: rot }));
+        const speed = 1 - this.progress();
+        if (speed > 0.25 && performance.now() - puffT > 160) {
+          puffT = performance.now();
+          dust(art, rig, speed);
+        }
+      },
+    });
+    // braking: the nose dips on the front springs, then rocks back and settles
+    await gsap
+      .timeline()
+      .to(body, { rotation: 1.8, y: 2, transformOrigin: '85% 95%', duration: 0.16, ease: 'power2.out' })
+      .to(body, { rotation: 0, y: 0, duration: CAR.brake, ease: 'elastic.out(1, 0.35)' });
+    body.fade(1, CAR.door);
+    await wait(CAR.door * 1000 + 150);
+    // the groom steps out and walks to the front
+    gsap.set(groom, { x: -W() * 0.04, y: 4 });
+    let step = 0;
+    const walker = setInterval(() => groom.show(++step % 2), 260);
+    await gsap
+      .timeline()
+      .to(groom, { autoAlpha: 1, duration: 0.3 })
+      .to(groom, { x: W() * 0.03, y: 0, duration: CAR.walk, ease: 'sine.inOut' }, 0)
+      .to(groom, { keyframes: { y: [0, -3, 0, -3, 0, -3, 0] }, duration: CAR.walk, ease: 'none' }, 0);
+    clearInterval(walker);
+    groom.fade(0, 0.15);
+    // the palace gates swing open
+    sound.play('chime', { rate: 0.7 });
+    gsap.to(gL.firstChild, { rotationY: -105, duration: CAR.gates, ease: 'power2.inOut' });
+    gsap.to(gR.firstChild, { rotationY: 105, duration: CAR.gates, ease: 'power2.inOut' });
+    gsap.fromTo(inArch, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.8, delay: CAR.gates * 0.55 });
+  }
+  gsap.set(inArch, { autoAlpha: reduced ? 1 : 0 });
+  gsap.set(rig, { x: -W() * 1.1 });
+  const io = new IntersectionObserver(
+    (e) => {
+      if (!e[0].isIntersecting) return;
+      io.disconnect();
+      play();
+    },
+    { threshold: 0.55 }
+  );
+  io.observe(art);
+}
+
+function dust(art, rig, speed) {
+  const r = rig.getBoundingClientRect(), a = art.getBoundingClientRect();
+  const p = layer(art, 'E4_dust', { l: 0, t: 0, w: 16, alt: '' });
+  p.style.pointerEvents = 'none';
+  p.style.zIndex = 4;
+  const x = r.left - a.left + r.width * 0.02 - p.offsetWidth * 0.8;
+  const y = r.bottom - a.top - p.offsetHeight * 1.1;
+  gsap
+    .timeline({ onComplete: () => p.remove() })
+    .fromTo(p, { x, y, scale: 0.3, autoAlpha: 0.9 * speed }, { x: x - a.width * 0.08, y: y - a.height * 0.02, scale: 1.1, duration: 1, ease: 'power2.out' })
+    .to(p, { autoAlpha: 0, duration: 0.5 }, 0.5);
+}
+
+/* --------------------------------------------------------------- baraat -- */
+function baraat(art, parrot) {
+  const c = content.copy;
+  layer(art, 'E4_bg_baraat', { l: 0, t: 0, w: 100, alt: '' });
+  el('h2', 'heading e4-baraat-title', art, { text: c.baraat_title });
+  el('p', 'note e4-baraat-hint', art, { text: c.baraat_hint });
+
+  const troupe = el('div', 'layer troupe', art);
+  Object.assign(troupe.style, { left: 0, top: 0, width: '100%', height: '100%' });
+  const players = [
+    ['trumpet', 2, { x: 0.98, y: 0.17 }, () => sound.play('trumpet')],
+    ['drum', 28, { x: 0.8, y: 0.58 }, () => sound.play('dholak', { rate: 1.15 })],
+    ['tuba', 54, { x: 0.82, y: 0.12 }, () => sound.play('trumpet', { rate: 0.55 })],
+  ].map(([name, l, bell, play], i) => {
+    const f = frames(troupe, [`E4_band_${name}_1`, `E4_band_${name}_2`], { l, t: 51, w: 24, button: true, label: `Tap the ${name} player`, cls: 'tappable' });
+    f.addEventListener('click', () => {
+      play();
+      blast(art, f, bell);
+      gsap.fromTo(f.children[f.current], { rotation: 0 }, { keyframes: { rotation: [0, -4, 3, 0] }, duration: 0.4, transformOrigin: '50% 100%' });
+    });
+    return { f, phase: i * 0.33 };
+  });
+
+  // marching tied to the scroll: they cross the screen, stepping as you scroll
+  ScrollTrigger.create({
+    trigger: art,
+    start: 'top bottom',
+    end: 'bottom top',
+    scrub: reduced ? true : 0.6,
+    onUpdate: (st) => {
+      const p = st.progress;
+      gsap.set(troupe, { xPercent: -38 + p * 62 });
+      if (reduced) return;
+      players.forEach(({ f, phase }) => {
+        const s = p * 34 + phase;
+        const fr = Math.floor(s) % 2;
+        if (fr !== f.current) f.show(fr);
+        gsap.set(f, { y: -Math.abs(Math.sin(s * Math.PI)) * art.offsetHeight * 0.008 });
+      });
+    },
+  });
+  parrot.guide(players[0].f, 0.2, -0.05);
+}
+
+function blast(art, player, bell) {
+  const b = player.getBoundingClientRect(), a = art.getBoundingClientRect();
+  const p = layer(art, 'E4_blast', { l: 0, t: 0, w: 26, alt: '' });
+  p.style.zIndex = 12;
+  p.style.pointerEvents = 'none';
+  const x = b.left - a.left + b.width * bell.x;
+  const y = b.top - a.top + b.height * bell.y - p.offsetHeight / 2;
+  gsap
+    .timeline({ onComplete: () => p.remove() })
+    .fromTo(p, { x, y, scale: 0.1, autoAlpha: 1, transformOrigin: '0% 50%' }, { scale: 1.15, duration: 0.35, ease: 'back.out(2.5)' })
+    .to(p, { x: x + a.width * 0.04, autoAlpha: 0, scale: 1.3, duration: 0.5, ease: 'power1.in' }, 0.35);
+}
+
+/* --------------------------------------------------------------- pheras -- */
+function pheras(art, parrot) {
+  const c = content.copy;
+  art.classList.add('cream');
+  el('h2', 'heading e4-pheras-title', art, { text: c.pheras_title });
+  layer(art, 'E4_bg_mandap', { l: 0, t: 6, w: 100, alt: 'A wedding mandap with marigold pillars' });
+
+  const fire = frames(art, ['E4_agni_1', 'E4_agni_2', 'E4_agni_3'], { cx: 50, t: 70, w: 18, alt: 'The sacred fire' });
+  fire.style.zIndex = 5;
+  if (!reduced) {
+    let i = 0;
+    const lick = () => {
+      fire.fade((i = (i + 1 + Math.floor(Math.random() * 2)) % 3), rand(0.08, 0.14));
+      gsap.to(fire, { scaleY: rand(0.97, 1.04), duration: rand(0.12, 0.2), transformOrigin: '50% 100%' });
+      gsap.delayedCall(rand(0.12, 0.22), lick);
+    };
+    lick();
+  }
+
+  const walker = frames(art, ['E4_pheras_walk_1', 'E4_pheras_walk_2'], { l: 0, t: 0, w: 34, alt: 'The couple walking around the fire' });
+  gsap.set(walker, { xPercent: -50, yPercent: -100 });
+
+  const diyas = Array.from({ length: ROUNDS }, (_, i) => frames(art, ['S02_diya_off', 'S02_diya_on', 'S02_diya_flicker'], { cx: 23 + i * 9, t: 95, w: 6, alt: '' }));
+  const knot = frames(art, ['E4_gathbandhan_loose', 'E4_gathbandhan_tied'], { cx: 50, cy: 90.5, w: 40, alt: 'The gathbandhan scarf' });
+  const handle = el('button', 'knot-handle', art, { type: 'button', 'aria-label': 'Drag the scarf end to the other end to tie the knot' });
+  handle.setAttribute('data-allow-touch', '');
+  const hint = el('p', 'note e4-knot-hint', art, { text: c.pheras_hint });
+
+  // --- tie the knot ----------------------------------------------------------
+  let tied = false;
+  const place = () => {
+    const k = knot.getBoundingClientRect(), a = art.getBoundingClientRect();
+    gsap.set(handle, { left: k.right - a.left - handle.offsetWidth / 2, top: k.top - a.top + k.height * 0.45 - handle.offsetHeight / 2, x: 0 });
+  };
+  requestAnimationFrame(place);
+  window.addEventListener('resize', () => !tied && place());
+  function tie() {
+    if (tied) return;
+    tied = true;
+    knotDrag && knotDrag.disable();
+    gsap.to(handle, { autoAlpha: 0, duration: 0.2 });
+    gsap.to(hint, { autoAlpha: 0, duration: 0.3 });
+    gsap.to(knot.children[0], { scaleX: 1, duration: 0.2 });
+    knot.fade(1, 0.25);
+    gsap.fromTo(knot, { scale: 1.08 }, { scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.4)' });
+    petalsFrom(knot, { count: 18, size: 0.7, power: 0.7 });
+    sound.play('chime', { rate: 1.3 });
+  }
+  const knotDrag = Draggable.create(handle, {
+    type: 'x',
+    onDrag() {
+      const k = knot.offsetWidth;
+      const f = gsap.utils.clamp(0.55, 1, 1 + this.x / k);
+      gsap.set(knot.children[0], { scaleX: f, transformOrigin: '0% 50%' });
+    },
+    onRelease() {
+      if (this.x < -knot.offsetWidth * 0.35) tie();
+      else {
+        gsap.to(handle, { x: 0, duration: 0.5, ease: 'back.out(2)' });
+        gsap.to(knot.children[0], { scaleX: 1, duration: 0.5, ease: 'back.out(2)' });
+      }
+    },
+  })[0];
+  handle.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), tie()));
+
+  // --- seven rounds, linked to the scroll ---------------------------------------
+  const C = { x: 50, y: 81, rx: 28, ry: 5.5 };
+  let lit = 0;
+  let side = null;
+  function setWalk(p) {
+    const phi = p * ROUNDS * Math.PI * 2;
+    const a = phi % (Math.PI * 2);
+    const front = a <= Math.PI;
+    const x = C.x - C.rx * Math.cos(a), y = C.y + C.ry * Math.sin(a);
+    const depth = (Math.sin(a) + 1) / 2; // 1 = nearest
+    gsap.set(walker, { x: (x / 100) * art.offsetWidth, y: (y / 100) * art.offsetHeight, scale: 0.78 + 0.22 * depth, zIndex: front ? 6 : 4 });
+    if (side !== front) {
+      side = front;
+      // walking right in front of the fire, left behind it (E4_pheras_back is not in Figma yet)
+      gsap.set(walker.children, { scaleX: front ? 1 : -1 });
+      walker.style.filter = front ? '' : 'brightness(0.88)';
+    }
+    if (!reduced) {
+      const fr = Math.floor(phi * 2.2) % 2;
+      if (fr !== walker.current) walker.show(fr);
+    }
+    const done = Math.min(ROUNDS, Math.floor(p * ROUNDS + 0.02));
+    while (lit < done) lightDiya(diyas[lit++]);
+  }
+  setWalk(0);
+  ScrollTrigger.create({
+    trigger: art,
+    start: () => (art.offsetHeight < innerHeight ? 'center center' : 'top top'),
+    end: '+=170%',
+    pin: true,
+    anticipatePin: 1,
+    scrub: reduced ? true : 0.8,
+    onUpdate: (st) => {
+      if (!tied && st.progress > 0.06) tie(); // never stuck: the knot ties itself if skipped
+      if (tied) setWalk(gsap.utils.clamp(0, 1, (st.progress - 0.06) / 0.9));
+    },
+  });
+  parrot.guide(knot, 0.9, -0.6);
+}

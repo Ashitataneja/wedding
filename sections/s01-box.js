@@ -3,6 +3,7 @@ import { layer, frames, el } from '../src/core/assets.js';
 import { gsap, reduced, wait, rand } from '../src/core/motion.js';
 import { sound } from '../src/core/sound.js';
 import { content } from '../src/core/guest.js';
+import { petalsFrom, swing, fallInto } from '../src/core/nature.js';
 
 const BOX = { cx: 50, cy: 54, w: 64 };
 const BELLS = [
@@ -13,8 +14,8 @@ const BELLS = [
 ];
 
 export const images = [
-  'S01_bg', 'S01_box_base', 'S01_lid', 'S01_lid_tilted', 'S01_seal', 'S01_seal_cracked', 'S01_bell',
-  'S01_marigold_top', 'S01_marigold_falling', 'S01_petals', 'S01_scroll_rolled', 'S00_parrot_sit', 'S00_parrot_look',
+  'S01_box_base', 'S01_lid', 'S01_lid_tilted', 'S01_seal', 'S01_seal_cracked', 'S01_bell',
+  'S01_marigold_top', 'S01_marigold_falling', 'S01_petal_sheet', 'S01_scroll_rolled', 'S00_parrot_sit', 'S00_parrot_look',
 ];
 
 export function initS01({ art, parrot, onDone }) {
@@ -26,6 +27,7 @@ export function initS01({ art, parrot, onDone }) {
   const scroll = layer(box, 'S01_scroll_rolled', { cx: 50, cy: 52.7, w: 51, button: true, label: 'Open the invitation scroll', cls: 'tappable' });
   scroll.disabled = true;
 
+  // 12 marigold spots on an oval around the scroll
   const ring = Array.from({ length: 12 }, (_, i) => {
     const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
     const m = frames(box, ['S01_marigold_falling', 'S01_marigold_top'], {
@@ -38,19 +40,13 @@ export function initS01({ art, parrot, onDone }) {
   });
 
   const lid = frames(box, ['S01_lid', 'S01_lid_tilted'], { ...BOX, alt: 'A closed indigo gift box with gold lotuses' });
-  const sealBox = { l: 38, t: 46, w: 24 };
-  const seal = frames(box, ['S01_seal', 'S01_seal_cracked'], { ...sealBox, button: true, label: 'Tap the seal to open the box', cls: 'tappable seal' });
+  const seal = frames(box, ['S01_seal', 'S01_seal_cracked'], { l: 38, t: 46, w: 24, button: true, label: 'Tap the seal to open the box', cls: 'tappable seal' });
 
   const bells = BELLS.map(([name, cx, cy]) => {
     const b = layer(art, 'S01_bell', { cx, cy, w: 8.5, button: true, label: `Ring the ${name} bell`, cls: 'tappable bell' });
     b.addEventListener('click', () => {
-      gsap.killTweensOf(b.firstChild);
-      gsap.fromTo(
-        b.firstChild,
-        { rotation: 0 },
-        { keyframes: { rotation: [0, 20, -15, 9, -4, 0] }, duration: reduced ? 0.2 : 1.1, transformOrigin: '50% 6%', ease: 'none' }
-      );
-      sound.play('chime');
+      swing(b.firstChild, { amp: rand(20, 26), freq: 1.7, damp: 1.6, origin: '50% 6%' });
+      sound.play('chime', { rate: [1, 1.12, 0.94, 1.06][BELLS.findIndex((x) => x[0] === name)] });
     });
     return b;
   });
@@ -59,10 +55,13 @@ export function initS01({ art, parrot, onDone }) {
   hint.style.top = '79%';
   const skip = el('button', 'skip', art.parentElement, { type: 'button', text: c.skip, 'aria-label': 'Skip the box opening' });
 
-  // The parrot waits on the top-right bell.
   requestAnimationFrame(() => parrot.perchOn(bells[1], 0.45, 0.12));
 
-  const pulse = reduced ? null : gsap.to(box, { scale: 1.02, duration: 0.9, repeat: -1, yoyo: true, ease: 'sine.inOut', transformOrigin: '50% 54%' });
+  // a soft "breathing" invite to tap, with a tiny settle wobble now and then
+  const pulse = reduced ? null : gsap.to(box, { scale: 1.02, duration: 1.1, repeat: -1, yoyo: true, ease: 'sine.inOut', transformOrigin: '50% 54%' });
+  const nudge = reduced
+    ? null
+    : gsap.timeline({ repeat: -1, repeatDelay: 3.5, delay: 2.5 }).to(seal, { keyframes: { rotation: [0, -6, 5, -3, 1.5, 0] }, duration: 0.9, ease: 'none' });
 
   let opened = false;
   let finished = false;
@@ -76,7 +75,9 @@ export function initS01({ art, parrot, onDone }) {
     if (opened) return;
     opened = true;
     pulse && pulse.kill();
-    gsap.to(box, { scale: 1, duration: 0.2 });
+    nudge && nudge.kill();
+    gsap.to(box, { scale: 1, duration: 0.3, ease: 'power2.out' });
+    gsap.to(seal, { rotation: 0, duration: 0.15 });
     gsap.to([hint, skip], { autoAlpha: 0, duration: 0.3 });
     seal.disabled = true;
     parrot.release();
@@ -94,50 +95,61 @@ export function initS01({ art, parrot, onDone }) {
       return finish();
     }
 
-    // 1. seal cracks, halves slide apart
-    seal.show(1);
-    gsap.fromTo(seal, { scale: 1.08 }, { scale: 1, duration: 0.2, ease: 'power2.out' });
-    await wait(260);
-    const crackedImg = seal.children[1];
+    // 1. seal cracks with a small press, the two halves tumble away under gravity
+    sound.play('chime', { rate: 0.8, volume: 0.4 });
+    await gsap.timeline().to(seal, { scale: 0.94, duration: 0.09, ease: 'power2.in' }).call(() => seal.show(1)).to(seal, { scale: 1, duration: 0.25, ease: 'back.out(3)' });
+    await wait(120);
+    const cracked = seal.children[1];
     const halves = [0, 1].map((side) => {
-      const h = crackedImg.cloneNode();
+      const h = cracked.cloneNode();
       h.classList.remove('off');
       h.style.clipPath = side ? 'inset(0 0 0 50%)' : 'inset(0 50% 0 0)';
       seal.appendChild(h);
       return h;
     });
-    crackedImg.classList.add('off');
-    gsap.to(halves[0], { xPercent: -40, rotation: -18, autoAlpha: 0, duration: 0.6, ease: 'power2.in' });
-    gsap.to(halves[1], { xPercent: 40, rotation: 18, autoAlpha: 0, duration: 0.6, ease: 'power2.in' });
-    await wait(380);
+    cracked.classList.add('off');
+    const W = art.offsetWidth;
+    halves.forEach((h, side) => {
+      const dir = side ? 1 : -1;
+      const vx = dir * rand(0.22, 0.3) * W, vy = -rand(0.28, 0.36) * W, g = 2.2 * W, spin = dir * rand(120, 200);
+      const p = { t: 0 };
+      gsap.to(p, {
+        t: 1.1,
+        duration: 1.1,
+        ease: 'none',
+        onUpdate: () => gsap.set(h, { x: vx * p.t, y: vy * p.t + 0.5 * g * p.t * p.t, rotation: spin * p.t, opacity: 1 - Math.max(0, (p.t - 0.6) / 0.5) }),
+      });
+    });
+    await wait(300);
 
-    // 2. lid tilts, rises and slides off the top of the screen
-    lid.show(1);
-    const off = art.getBoundingClientRect().top + art.offsetHeight * 0.54 + 50;
+    // 2. lid: a little lift on its hinge, then it rises and slides off the top
+    lid.fade(1, 0.25);
+    const off = art.getBoundingClientRect().top + art.offsetHeight * 0.54 + art.offsetHeight * 0.45;
     await gsap
       .timeline()
-      .to(lid, { y: -art.offsetHeight * 0.06, rotation: -6, duration: 0.25, ease: 'power2.out' })
-      .to(lid, { y: -off - art.offsetHeight * 0.4, rotation: -14, duration: 0.9, ease: 'power2.inOut' });
+      .to(lid, { y: -art.offsetHeight * 0.035, rotation: -3, duration: 0.35, ease: 'power2.out' })
+      .to(lid, { y: -off, x: W * 0.06, rotation: -12, duration: 0.9, ease: 'power2.inOut' });
     lid.style.visibility = 'hidden';
 
-    // 3. twelve marigolds drop in one by one and land in a ring
-    const drop = art.offsetHeight * 0.6;
-    ring.forEach((m, i) => {
-      gsap
-        .timeline({ delay: i * 0.09 })
-        .set(m, { visibility: 'visible', y: -drop, rotation: rand(-160, 160) })
-        .to(m, { y: 0, rotation: 0, duration: 0.55, ease: 'power2.in' })
-        .call(() => m.show(1))
-        .fromTo(m, { scaleY: 0.82, scaleX: 1.12 }, { scaleY: 1, scaleX: 1, duration: 0.35, ease: 'back.out(3)' });
-    });
-    await wait(11 * 90 + 900);
+    // 3. twelve marigolds flutter down one by one and settle into a ring
+    const from = art.getBoundingClientRect().top + art.offsetHeight * 0.62;
+    ring.forEach((m, i) =>
+      fallInto(m, {
+        from: from + rand(-20, 40),
+        duration: rand(1.15, 1.45),
+        swayX: W * rand(0.025, 0.05),
+        delay: i * 0.09,
+        onLand: () => m.fade(1, 0.18),
+      })
+    );
+    await wait(11 * 90 + 1350);
 
-    // 4. a burst of petals
-    burst(art, 50, 52);
+    // 4. a shower of petals
+    petalsFrom(scroll, { count: 34, power: 1.1 });
     sound.play('petal');
     scroll.disabled = false;
-    gsap.fromTo(scroll, { scale: 1 }, { scale: 1.05, duration: 0.5, yoyo: true, repeat: 1, ease: 'sine.inOut' });
-    await wait(1100);
+    gsap.fromTo(scroll, { y: 0 }, { y: -6, duration: 0.6, yoyo: true, repeat: 1, ease: 'sine.inOut' });
+    await wait(1300);
     finish();
   }
 
@@ -148,23 +160,4 @@ export function initS01({ art, parrot, onDone }) {
     open(true);
   });
   return { open };
-}
-
-/** Petal shower from (cx, cy) in % of the artwork box. Re-used by other sections. */
-export function burst(art, cx, cy, n = 6) {
-  if (reduced) return;
-  for (let i = 0; i < n; i++) {
-    const p = layer(art, 'S01_petals', { cx, cy, w: 40 });
-    p.style.zIndex = 30;
-    p.style.pointerEvents = 'none';
-    const a = (i / n) * Math.PI * 2 + rand(-0.4, 0.4);
-    gsap
-      .timeline({ onComplete: () => p.remove() })
-      .fromTo(
-        p,
-        { scale: 0.2, rotation: rand(-90, 90), autoAlpha: 1 },
-        { scale: rand(1, 1.5), x: Math.cos(a) * art.offsetWidth * 0.32, y: Math.sin(a) * art.offsetWidth * 0.32 + 30, rotation: '+=' + rand(-120, 120), duration: 1.5, ease: 'power2.out' }
-      )
-      .to(p, { autoAlpha: 0, duration: 0.6 }, '-=0.6');
-  }
 }

@@ -1,0 +1,86 @@
+// S06 Blessings: the families, diyas lighting one by one as you arrive, two elephants, and a last toran for the parrot.
+import { layer, frames, el, src } from '../src/core/assets.js';
+import { gsap, ScrollTrigger, reduced } from '../src/core/motion.js';
+import { content } from '../src/core/guest.js';
+import { sound } from '../src/core/sound.js';
+import { lightDiya, petalsFrom, swing } from '../src/core/nature.js';
+
+const DIYAS = [9.5, 29.5, 50, 70.5, 90.5]; // centres of the five arches
+const DIYA_Y = 84.5;
+
+export function initS06({ art, parrot }) {
+  const c = content.copy;
+  const f = content.families;
+  layer(art, 'S06_bg', { l: 0, t: 0, w: 100, alt: '' });
+
+  el('h2', 'heading outlined s06-title', art, { text: c.blessings_title });
+  const panel = el('div', 'panel s06-families', art);
+  el('p', 'fam-label', panel, { text: c.bride_family });
+  el('p', 'fam-names', panel, { text: f.bride });
+  el('span', 'fam-amp', panel, { text: '&', 'aria-hidden': 'true' });
+  el('p', 'fam-label', panel, { text: c.groom_family });
+  el('p', 'fam-names', panel, { text: f.groom });
+  el('p', 'fam-close', panel, { text: c.blessings_line });
+  el('p', 'fam-tag', panel, { text: content.couple.hashtag });
+
+  // elephants face each other, each one rears up and trumpets when tapped
+  const eles = [
+    layer(art, 'S06_elephant', { l: 2, t: 50.5, w: 33, button: true, label: 'Tap the elephant', cls: 'tappable' }),
+    layer(art, 'S06_elephant', { l: 65, t: 50.5, w: 33, button: true, label: 'Tap the other elephant', cls: 'tappable ele-mirror' }),
+  ];
+  eles.forEach((e, i) => {
+    // the image sits in its own box, so the mirror (CSS, on the image) and the
+    // idle sway (GSAP, on the box) never touch the same transform
+    const inner = el('div', 'ele-inner', e);
+    inner.appendChild(e.firstChild);
+    // a slow, heavy idle: weight shifts from foot to foot, ears flap a little
+    if (!reduced) gsap.to(e.firstChild, { rotation: 1.2, y: -1.5, transformOrigin: '50% 100%', duration: 2.4 + i * 0.5, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: i * 0.8 });
+    const dir = i ? -1 : 1; // the right one is mirrored, so it rears the other way
+    let busy = false;
+    e.addEventListener('click', () => {
+      if (busy) return;
+      busy = true;
+      sound.play('elephant', { rate: 1 + i * 0.08 });
+      if (reduced) return (busy = false);
+      // S06_elephant_trunk_up is not in Figma yet, so the whole elephant rears up on its back feet
+      gsap.timeline({ onComplete: () => (busy = false) })
+        .to(e, { rotation: -9 * dir, y: -art.offsetHeight * 0.012, transformOrigin: i ? '75% 100%' : '25% 100%', duration: 0.55, ease: 'power2.out' })
+        .to(e, { rotation: -10.5 * dir, duration: 0.5, ease: 'sine.inOut', yoyo: true, repeat: 1 })
+        .to(e, { rotation: 0, y: 0, duration: 0.45, ease: 'power3.in' })
+        .to(e, { y: 2, duration: 0.08, yoyo: true, repeat: 1, ease: 'power1.out' });
+      petalsFrom(e, { count: 14, size: 0.7, power: 0.6 });
+    });
+  });
+
+  // diyas over the baked arches; they light left to right as the guest arrives
+  const diyas = DIYAS.map((x) => frames(art, ['S02_diya_off', 'S02_diya_on', 'S02_diya_flicker'], { cx: x, cy: DIYA_Y, w: 8.5, alt: '' }));
+  let lit = 0;
+  ScrollTrigger.create({
+    trigger: art,
+    start: 'top 60%',
+    end: 'bottom bottom',
+    onUpdate: (st) => {
+      const n = Math.ceil(st.progress * DIYAS.length * 1.05);
+      while (lit < Math.min(n, DIYAS.length)) {
+        const d = diyas[lit++];
+        lightDiya(d);
+        if (!reduced) gsap.fromTo(d, { scale: 0.9 }, { scale: 1, duration: 0.6, ease: 'back.out(3)' });
+      }
+    },
+  });
+
+  // the final toran, where the parrot comes to rest
+  const toran = el('img', 'toran toran-final', art.parentNode, { src: src('S00_toran'), alt: '', 'aria-hidden': 'true', loading: 'lazy' });
+  const io = new IntersectionObserver(
+    (e) => {
+      if (!e[0].isIntersecting) return;
+      io.disconnect();
+      parrot.release && parrot.release();
+      const p = parrot.pointOf(toran, 0.5, 0.42);
+      parrot.flyTo(p.x, p.y, { look: true });
+      if (!reduced) setTimeout(() => swing(toran, { amp: 1.2, freq: 1.1, damp: 1.6, origin: '50% 0%' }), 1700);
+    },
+    { threshold: 0.9 }
+  );
+  io.observe(toran);
+}

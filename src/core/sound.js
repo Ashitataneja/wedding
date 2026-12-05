@@ -30,9 +30,16 @@ export const sound = {
   get on() {
     return on;
   },
-  play(name) {
+  play(name, { rate = 1, volume } = {}) {
     if (!on || !files[name]) return null;
-    return howl(name).play();
+    const h = howl(name);
+    const id = h.play();
+    h.rate(rate, id);
+    if (volume !== undefined) h.volume(volume, id);
+    return id;
+  },
+  playing(name) {
+    return !!howls[name] && howls[name].playing();
   },
   stop(name) {
     if (howls[name]) howls[name].stop();

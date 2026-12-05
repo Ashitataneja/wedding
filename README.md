@@ -1,6 +1,6 @@
 # Prapti & Param · #ParamPra: wedding invitation site
 
-Plain HTML, CSS and JS, built with Vite. Motion uses GSAP (ScrollTrigger, Draggable) and sound uses Howler.
+A one-page, mobile-first invitation. Plain HTML, CSS and JS, built with Vite. Motion uses GSAP (ScrollTrigger, Draggable, ScrollTo) and sound uses Howler.
 
 ```bash
 npm install
@@ -8,21 +8,60 @@ npm run dev      # local preview at http://localhost:5173
 npm run build    # static site in dist/
 ```
 
-Status: **step 1 of 6** (S01 box + S02 scroll). This README is completed in step 6:
-guest links, dates and copy, swapping images, and deploying.
+## The page, top to bottom
 
-## Where things live
+| Section | File | What the guest does |
+| --- | --- | --- |
+| S01 Box | `sections/s01-box.js` | Tap the seal. The lid lifts, marigolds drift into a ring and the scroll rises out. |
+| S02 Scroll | `sections/s02-scroll.js` | Untie the ribbon, then pull the tassel down to unroll the invite. |
+| S03 Jharokha | `sections/s03-jharokha.js` | Scrolling opens the shutters. Tap the couple for petals. |
+| S04 Our story | `sections/s04-story.js` | Stamps land as you scroll. Tap one to flip it. |
+| E1 Haldi | `sections/e1-haldi.js` | Tap the bowl: the splash fills the screen, then gathers into the details card. |
+| E2 Mehendi | `sections/e2-mehendi.js` | Paint the henna with a finger, then find "P & P" in the palm. |
+| E3 Sangeet | `sections/e3-sangeet.js` | Curtains part with the scroll. The cassette plays music and the couple dances. |
+| E4 Wedding | `sections/e4-wedding.js` | The car arrives and the gates open, the band marches with the scroll, then tie the knot for the seven pheras. |
+| S05 Countdown | `sections/s05-countdown.js` | Live days, hours and minutes to the guest's next event. Tap the sun or moon. |
+| S06 Blessings | `sections/s06-blessings.js` | Families, diyas that light as you arrive, and elephants that trumpet. |
 
-- `content.json`: names, events, copy and family names. Anything starting with `TODO` is a placeholder.
-- `guests.json`: guest groups. `site.com/?g=friends` shows only that group's events.
-- `sections/`: one file per section, each with its own init function.
-- `src/core/`: shared helpers (image layers, parrot, sound, scroll lock, guest filtering).
-- `public/img/`: web-ready images named after the design doc. `public/sound/` holds the placeholder sounds.
-- `scripts/asset-map.json` + `scripts/process_assets.py`: turn the Figma exports into `public/img`.
-- `docs/asset-audit.md`: missing and renamed artwork.
+Shared helpers are in `src/core/`: image layers, natural motion (`nature.js`: petals, swings, diyas, falling), the parrot guide, sound, the scroll lock, the details card and guest filtering.
+
+## Guest links
+
+`guests.json` lists the groups and the events each one sees:
+
+```json
+{ "family": ["haldi", "mehendi", "sangeet", "wedding"], "friends": ["sangeet", "wedding"] }
+```
+
+Send `https://ashitataneja.github.io/wedding/?g=friends`. That guest sees only those events: on the scroll, in the event sections, in the menu and in the countdown. A link with no `?g=`, or an unknown group, shows every event. Group names are case-sensitive and must not contain spaces.
+
+## Copy, names and dates
+
+Everything a guest reads is in `content.json`. Any value starting with `TODO` is a placeholder.
+
+- `couple`: names and the hashtag.
+- `copy`: every hint, title and button label.
+- `events`: `date` (YYYY-MM-DD) and `time` / `endTime` (24-hour) are India time. `map` is the link behind "Get directions"; `dress` is the dress code. The calendar file and Google Calendar link are built from these fields.
+- `story`: the four captions on the backs of the stamps.
+- `families`: the names in the blessings section.
+
+## Swapping images
+
+1. Export the new frames from Figma into one folder (the files are numbered as in the Figma page).
+2. Map each export to its design-doc name in `scripts/asset-map.json`.
+3. Run `python3 scripts/process_assets.py <export folder>` (needs Pillow, numpy and scipy). It removes plain backgrounds, trims transparent edges and writes `public/img/<name>.webp`. It also updates `src/asset-sizes.json`, so layout space is reserved before an image loads.
+
+Any image missing from `public/img/` shows as a labelled grey box. Missing and renamed art is listed in `docs/asset-audit.md`. Where a section needs art that does not exist yet (for example the parrot's flying frames, `E4_pheras_back`, `S06_elephant_trunk_up`), the code uses a fallback until the image is added.
+
+Sounds are placeholders in `public/sound/` (`chime`, `petal`, `dholak`, `trumpet`, `elephant`, `sangeet`). To replace one, drop in a file with the same name.
+
+To retime the car arrival, edit the `CAR` timings at the top of `sections/e4-wedding.js`.
 
 ## Deploy (GitHub Pages)
 
 Every push to `main` builds the site and publishes `dist/` with the workflow in
-`.github/workflows/deploy.yml`. One-time setting: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-Live address: https://ashitataneja.github.io/wedding/ (add `?g=friends` etc. for guest links).
+`.github/workflows/deploy.yml`.
+
+One-time setting: **Settings → Pages → Build and deployment → Source: GitHub Actions**. If it is still set to "Deploy from a branch", GitHub publishes the raw source over the built site and the page loads blank.
+
+The live address is https://ashitataneja.github.io/wedding/. The share preview uses `public/og.jpg`.

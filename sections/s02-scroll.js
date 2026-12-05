@@ -2,6 +2,7 @@
 import { layer, frames, el } from '../src/core/assets.js';
 import { gsap, Draggable, reduced, wait, rand } from '../src/core/motion.js';
 import { sound } from '../src/core/sound.js';
+import { lightDiya } from '../src/core/nature.js';
 import { content, guestEvents, formatDate } from '../src/core/guest.js';
 
 const TOP_ROD_Y = 17; // centre of the fixed top rod, % of artwork height
@@ -106,7 +107,7 @@ export function initS02({ art, parrot, onOpen }) {
       onRelease() {
         rodTilt(0);
         if (progress >= SNAP) finish();
-        else gsap.to(proxy, { y: 0, duration: reduced ? 0.1 : 0.6, ease: 'back.out(2.5)', onUpdate: () => setProgress(gsap.getProperty(proxy, 'y') / range()) });
+        else gsap.to(proxy, { y: 0, duration: reduced ? 0.1 : 0.75, ease: 'back.out(1.7)', onUpdate: () => setProgress(gsap.getProperty(proxy, 'y') / range()) });
       },
     })[0];
     // keyboard: Enter/Space on the tassel opens fully
@@ -133,8 +134,8 @@ export function initS02({ art, parrot, onOpen }) {
     const p = { v: progress };
     gsap.to(p, {
       v: 1,
-      duration: reduced ? 0.2 : 0.8 * (1 - progress) + 0.2,
-      ease: 'power2.out',
+      duration: reduced ? 0.2 : 1.1 * (1 - progress) + 0.35,
+      ease: 'power1.inOut',
       onUpdate: () => setProgress(p.v),
       onComplete: celebrate,
     });
@@ -147,39 +148,33 @@ export function initS02({ art, parrot, onOpen }) {
       f.style.visibility = 'visible';
       if (reduced) return f.show(2);
       gsap
-        .timeline({ delay: i * 0.12 })
-        .fromTo(f, { scale: 0 }, { scale: 1, duration: 0.35, ease: 'back.out(2)' })
-        .call(() => f.show(1), null, '+=0.25')
-        .call(() => f.show(2), null, '+=0.25');
+        .timeline({ delay: i * 0.15 })
+        .fromTo(f, { scale: 0.2, autoAlpha: 0, transformOrigin: '50% 90%' }, { scale: 1, autoAlpha: 1, duration: 0.6, ease: 'power3.out' })
+        .call(() => f.fade(1, 0.35), null, '-=0.1')
+        .call(() => f.fade(2, 0.45), null, '+=0.35');
     });
     await wait(500);
     // diyas light up, then flicker forever
     diyas.forEach((d, i) => {
-      setTimeout(() => {
-        d.show(1);
-        gsap.fromTo(d, { scale: 1.12 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' });
-        if (!reduced) flicker(d);
-      }, i * 250);
+      setTimeout(() => lightDiya(d), i * 350);
     });
     sound.play('chime');
     await wait(700);
     onOpen();
   }
 
-  function flicker(d) {
-    setTimeout(() => {
-      d.show(d.current === 1 ? 2 : 1);
-      flicker(d);
-    }, rand(150, 400));
-  }
-
   // --- ribbon --------------------------------------------------------------
   ribbon.addEventListener('click', () => {
     ribbon.disabled = true;
-    ribbon.show(1);
+    ribbon.fade(1, 0.2);
+    const H = art.offsetHeight, W = art.offsetWidth;
     const fall = reduced
       ? gsap.to(ribbon, { autoAlpha: 0, duration: 0.3 })
-      : gsap.to(ribbon, { y: art.offsetHeight * 0.7, rotation: 35, autoAlpha: 0, duration: 1.1, ease: 'power2.in', delay: 0.15 });
+      : gsap
+          .timeline({ delay: 0.15 })
+          .to(ribbon, { y: H * 0.75, duration: 2, ease: 'power1.in' }, 0)
+          .to(ribbon, { keyframes: { x: [0, W * 0.08, -W * 0.06, W * 0.05, -W * 0.02], rotation: [0, 18, -14, 22, 8] }, duration: 2, ease: 'sine.inOut' }, 0)
+          .to(ribbon, { autoAlpha: 0, duration: 0.6 }, 1.4);
     fall.then(() => (ribbon.style.display = 'none'));
     hint.textContent = c.scroll_hint_drag;
     hint.style.top = '40%';

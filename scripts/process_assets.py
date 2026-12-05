@@ -25,7 +25,7 @@ def load(n):
     return Image.open(os.path.join(SRC, f"img{n:03d}.png")).convert("RGBA")
 
 
-def cut(im):
+def cut(im, inner=0):
     a = np.asarray(im).astype(np.int16)
     rgb = a[..., :3]
     spread = rgb.max(-1) - rgb.min(-1)
@@ -33,6 +33,10 @@ def cut(im):
     lab, _ = ndimage.label(neutral)
     edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
     bg = np.isin(lab, edge[edge > 0])
+    if inner:
+        # also clear enclosed grey areas (checkerboard inside the mandap, inside of the postmark ring)
+        sizes = ndimage.sum(neutral, lab, index=np.arange(lab.max() + 1))
+        bg |= np.isin(lab, np.nonzero(sizes >= inner)[0][1:])
     bg = ndimage.binary_dilation(bg, iterations=1)  # eat the grey anti-alias halo
     alpha = np.where(bg, 0, 255).astype(np.uint8)
     out = np.asarray(im).copy()
@@ -55,7 +59,7 @@ cutimgs, groups = {}, {}
 for name, d in amap.items():
     if d["kind"] != "part":
         continue
-    c = cut(load(d["img"]))
+    c = cut(load(d["img"]), d.get("inner", 0))
     cutimgs[name] = c
     b = bbox(c)
     g = d.get("group", name)
@@ -77,6 +81,19 @@ for name, d in amap.items():
         im = fit(im, d.get("max", 800))
         im.save(os.path.join(OUT, name + ".webp"), quality=85, method=6)
     report.append((name, im.size, os.path.getsize(os.path.join(OUT, name + ".webp")) // 1024))
+
+# single petals cut from the S01_petals cluster, for the falling-petal effect
+pet = fit(cutimgs["S01_petals"].crop(groups["S01_petals"]), 800)
+a = np.asarray(pet)[..., 3] > 40
+lab, n = ndimage.label(a)
+rects = []
+for sl in ndimage.find_objects(lab):
+    y0, y1, x0, x1 = sl[0].start, sl[0].stop, sl[1].start, sl[1].stop
+    if (x1 - x0) * (y1 - y0) > 150:
+        rects.append([x0, y0, x1 - x0, y1 - y0])
+pet.save(os.path.join(OUT, "S01_petal_sheet.webp"), quality=88, method=6)
+json.dump(rects, open(os.path.join(ROOT, "src", "petal-rects.json"), "w"))
+print("petals:", len(rects))
 
 with open(os.path.join(ROOT, "src", "asset-sizes.json"), "w") as f:
     json.dump({n: [s[0], s[1]] for n, s, _ in report}, f, indent=0)

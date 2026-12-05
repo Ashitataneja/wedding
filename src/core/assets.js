@@ -2,6 +2,7 @@
 // (left, top, width), so it scales with the column. Height comes from the
 // image's own aspect ratio, so space is reserved before the image loads.
 import sizes from '../asset-sizes.json';
+import { gsap } from 'gsap';
 
 const BASE = import.meta.env.BASE_URL;
 export const has = (name) => name in sizes;
@@ -10,6 +11,10 @@ export const src = (name) => `${BASE}img/${name}.webp`;
 export const ratio = (name) => (sizes[name] ? sizes[name][1] / sizes[name][0] : 1);
 // height of an image, in % of a 2:3 section, when it is w% of the section wide
 export const hPct = (name, w) => (w * ratio(name)) / 1.5;
+
+// Sections after the intro load their images just before they scroll in.
+let lazyDefault = false;
+export const setLazyDefault = (v) => (lazyDefault = v);
 
 export function el(tag, cls, parent, attrs = {}) {
   const e = document.createElement(tag);
@@ -36,8 +41,8 @@ function imgOrPlaceholder(name, alt, lazy) {
   return img;
 }
 
-function setBox(node, name, { l = 0, t = 0, w = 100, z, cx, cy }) {
-  const h = hPct(name, w);
+function setBox(node, name, { l = 0, t = 0, w = 100, h: hh, z, cx, cy }) {
+  const h = hh ?? hPct(name, w);
   if (cx !== undefined) l = cx - w / 2;
   if (cy !== undefined) t = cy - h / 2;
   Object.assign(node.style, { left: l + '%', top: t + '%', width: w + '%', height: h + '%' });
@@ -55,7 +60,7 @@ export function layer(parent, name, opts = {}) {
   }
   wrap.dataset.layer = name;
   wrap.box = setBox(wrap, name, opts);
-  wrap.appendChild(imgOrPlaceholder(name, opts.button ? '' : opts.alt, opts.lazy));
+  wrap.appendChild(imgOrPlaceholder(name, opts.button ? '' : opts.alt, opts.lazy ?? lazyDefault));
   return wrap;
 }
 
@@ -73,7 +78,7 @@ export function frames(parent, names, opts = {}) {
   wrap.dataset.layer = names[0];
   wrap.box = setBox(wrap, names[0], opts);
   const kids = names.map((n, i) => {
-    const k = imgOrPlaceholder(n, i === 0 && !opts.button ? opts.alt : '', opts.lazy);
+    const k = imgOrPlaceholder(n, i === 0 && !opts.button ? opts.alt : '', opts.lazy ?? lazyDefault);
     k.classList.add('frame');
     if (i) k.classList.add('off');
     wrap.appendChild(k);
@@ -81,8 +86,23 @@ export function frames(parent, names, opts = {}) {
   });
   wrap.current = 0;
   wrap.show = (i) => {
-    kids.forEach((k, j) => k.classList.toggle('off', j !== i));
+    kids.forEach((k, j) => {
+      k.classList.toggle('off', j !== i);
+      k.style.opacity = '';
+    });
     wrap.current = i;
+  };
+  // soft cross-fade instead of a hard swap
+  wrap.fade = (i, d = 0.2) => {
+    wrap.current = i;
+    kids.forEach((k, j) => {
+      if (j === i) {
+        k.classList.remove('off');
+        gsap.fromTo(k, { opacity: 0 }, { opacity: 1, duration: d, overwrite: true });
+      } else if (!k.classList.contains('off')) {
+        gsap.to(k, { opacity: 0, duration: d, overwrite: true, onComplete: () => { k.classList.add('off'); k.style.opacity = ''; } });
+      }
+    });
   };
   wrap.showName = (n) => wrap.show(Math.max(0, names.indexOf(n)));
   return wrap;
