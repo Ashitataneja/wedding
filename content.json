@@ -1,0 +1,76 @@
+{
+  "_todo": "Every value starting with 'TODO' is a placeholder. Replace it with the real text.",
+  "couple": {
+    "bride": "Prapti",
+    "groom": "Param",
+    "hashtag": "#ParamPra"
+  },
+  "script": "roman",
+  "copy": {
+    "box_hint": "Tap the seal",
+    "scroll_hint_ribbon": "Untie the ribbon",
+    "scroll_hint_drag": "Pull the tassel down",
+    "scroll_cue": "Scroll down",
+    "invite_top": "TODO: Shubh Vivah",
+    "invite_blessing": "TODO: With the blessings of our families",
+    "invite_line": "TODO: Aapko humari shaadi mein aana hai!",
+    "invite_events_title": "Join us for",
+    "skip": "Skip"
+  },
+  "events": [
+    {
+      "id": "haldi",
+      "name": "Haldi",
+      "date": "2027-02-12",
+      "time": "10:00",
+      "endTime": "13:00",
+      "venue": "TODO: Haldi venue name",
+      "address": "TODO: Haldi venue address",
+      "map": "https://maps.google.com/?q=TODO",
+      "dress": "TODO: Shades of yellow"
+    },
+    {
+      "id": "mehendi",
+      "name": "Mehendi",
+      "date": "2027-02-12",
+      "time": "16:00",
+      "endTime": "20:00",
+      "venue": "TODO: Mehendi venue name",
+      "address": "TODO: Mehendi venue address",
+      "map": "https://maps.google.com/?q=TODO",
+      "dress": "TODO: Greens and pinks"
+    },
+    {
+      "id": "sangeet",
+      "name": "Sangeet",
+      "date": "2027-02-13",
+      "time": "19:00",
+      "endTime": "23:30",
+      "venue": "TODO: Sangeet venue name",
+      "address": "TODO: Sangeet venue address",
+      "map": "https://maps.google.com/?q=TODO",
+      "dress": "TODO: Indo-western glam"
+    },
+    {
+      "id": "wedding",
+      "name": "Wedding",
+      "date": "2027-02-14",
+      "time": "18:00",
+      "endTime": "23:59",
+      "venue": "TODO: Wedding venue name",
+      "address": "TODO: Wedding venue address",
+      "map": "https://maps.google.com/?q=TODO",
+      "dress": "TODO: Traditional Indian"
+    }
+  ],
+  "story": [
+    { "caption": "TODO: Story moment 1 caption" },
+    { "caption": "TODO: Story moment 2 caption" },
+    { "caption": "TODO: Story moment 3 caption" },
+    { "caption": "TODO: Story moment 4 caption" }
+  ],
+  "families": {
+    "bride": "TODO: Bride's family names",
+    "groom": "TODO: Groom's family names"
+  }
+}
