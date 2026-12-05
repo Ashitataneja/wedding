@@ -151,22 +151,23 @@ export function initS01({ art, parrot, onDone }) {
     });
     await wait(450);
 
-    // 2. lid: it unsticks, lifts towards us (its shadow spreads and softens),
-    //    tips back, then is carried up and away
+    // 2. lid: it unsticks, then swings open on a hinge along its back edge,
+    //    towards us, uncovering the inside from front to back. Once upright
+    //    it is lifted away.
     const H = art.offsetHeight;
-    gsap.set(lid, { transformOrigin: '50% 50%' });
+    gsap.set(lid, { transformOrigin: '50% 4%', transformPerspective: art.offsetWidth * 4 });
     await gsap
       .timeline()
       .to(lid, { y: -H * 0.006, duration: 0.12, ease: 'power1.out' })
-      .to(shadow, { opacity: 0.35, duration: 0.12 }, 0)
-      .to(lid, { y: -H * 0.002, duration: 0.1, ease: 'power1.in' })
-      .addLabel('lift')
-      .to(lid, { y: -H * 0.07, scale: 1.1, duration: 0.75, ease: 'power2.out' }, 'lift')
-      .to(shadow, { opacity: 0.5, y: H * 0.02, scale: 1.08, filter: 'blur(14px)', duration: 0.75, ease: 'power2.out' }, 'lift')
-      .call(() => lid.fade(1, 0.16), null, 'lift+=0.3')
-      .addLabel('away')
-      .to(lid, { x: W * 0.75, y: -H * 0.85, rotation: 16, scale: 1.05, duration: 0.85, ease: 'power2.in' }, 'away')
-      .to(shadow, { opacity: 0, x: W * 0.2, duration: 0.5, ease: 'power1.in' }, 'away');
+      .to(shadow, { opacity: 0.3, duration: 0.12 }, 0)
+      .to(lid, { y: 0, duration: 0.1, ease: 'power1.in' })
+      .addLabel('swing')
+      // slow to start (the lid is heavy), then it swings up
+      .to(lid, { rotationX: 78, duration: 1.05, ease: 'power2.inOut' }, 'swing')
+      .fromTo(lid, { filter: 'brightness(1)' }, { filter: 'brightness(0.75)', duration: 1.05, ease: 'power1.in' }, 'swing')
+      .to(shadow, { opacity: 0, duration: 0.6 }, 'swing')
+      .addLabel('away', '-=0.1')
+      .to(lid, { y: -H * 0.5, autoAlpha: 0, duration: 0.7, ease: 'power2.in' }, 'away');
     lid.style.visibility = 'hidden';
     shadow.remove();
 

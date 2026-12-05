@@ -11,6 +11,10 @@ const CAR = { drive: 2.8, brake: 0.9, door: 0.45, step: 0.44, gates: 2.2 };
 const CAR_W = 70; // % of the art width
 const GROOM_H = 25; // % of the art height
 const DOOR_X = 0.6; // where the door opens, as a fraction of the car image
+const CAR_BOTTOM = 85; // wheels touch the road here (% of art height)
+// the groom walks forwards and to the right, away from the car, so there is
+// space between them: from the door to this spot (feet, % of the art)
+const GROOM_TO = { x: 80, feet: 96, scale: 1.08 };
 const ROUNDS = 7;
 
 export function initE4({ arts, parrot, ev }) {
@@ -37,7 +41,7 @@ function car(art, parrot, ev) {
   // car = wheels + body, moved as one; the body pitches on its springs
   const carW = CAR_W, carH = (carW * 421) / 800 / 1.5, carL = 2;
   const rig = el('div', 'layer car-rig', art);
-  Object.assign(rig.style, { left: carL + '%', top: 92 - carH + '%', width: carW + '%', height: carH + '%' });
+  Object.assign(rig.style, { left: carL + '%', top: CAR_BOTTOM - carH + '%', width: carW + '%', height: carH + '%' });
   const wheels = [21.8, 81.8].map((x) => {
     const w = layer(rig, 'E4_wheel', { l: x - 8, t: 87 - 15.2, w: 16, h: 30.4, alt: '' });
     return w.firstChild;
@@ -45,7 +49,7 @@ function car(art, parrot, ev) {
   const body = frames(rig, ['E4_car_body', 'E4_car_door_open'], { l: 0, t: 0, w: 100, h: 100, alt: 'A white wedding car decorated with marigolds' });
   const groomW = (GROOM_H * 1.5 * 372) / 800;
   const doorX = carL + carW * DOOR_X; // % of art width
-  const groom = frames(art, ['E4_groom_step_1', 'E4_groom_step_2'], { cx: doorX, t: 93 - GROOM_H, w: groomW, alt: `${content.couple.groom} in a sherwani and safa` });
+  const groom = frames(art, ['E4_groom_step_1', 'E4_groom_step_2'], { cx: doorX, t: CAR_BOTTOM + 1 - GROOM_H, w: groomW, alt: `${content.couple.groom} in a sherwani and safa` });
   groom.style.zIndex = 7; // in front of the car
   gsap.set(groom, { autoAlpha: 0 });
 
@@ -55,7 +59,8 @@ function car(art, parrot, ev) {
   async function play() {
     if (reduced) {
       body.show(1);
-      gsap.to(groom, { autoAlpha: 1, x: art.offsetWidth * ((carL + carW + groomW * 0.6 - doorX) / 100), duration: 0.4 });
+      gsap.set(groom, { x: ((GROOM_TO.x - doorX) / 100) * art.offsetWidth, y: ((GROOM_TO.feet - CAR_BOTTOM - 1) / 100) * art.offsetHeight, scale: GROOM_TO.scale, transformOrigin: '50% 100%' });
+      gsap.to(groom, { autoAlpha: 1, duration: 0.4 });
       gsap.to([gL, gR], { autoAlpha: 0, duration: 0.5 });
       return;
     }
@@ -85,36 +90,48 @@ function car(art, parrot, ev) {
       .to(body, { rotation: 0, y: 0, duration: CAR.brake, ease: 'elastic.out(1, 0.35)' });
     body.fade(1, CAR.door);
     await wait(CAR.door * 1000 + 150);
-    // the groom steps down out of the car, then walks clear of it. His legs are
-    // driven by the distance he covers, so the steps never slide.
+    // the groom steps down out of the car, then walks forwards and to the
+    // right, clear of it, at an even pace. His legs follow the distance he
+    // covers, so the steps never slide.
     const Wpx = W(), Hpx = art.offsetHeight;
-    const stepLen = Wpx * 0.045;
-    const dist = Wpx * ((carL + carW + groomW * 0.6 - doorX) / 100);
+    const dx = ((GROOM_TO.x - doorX) / 100) * Wpx;
+    const dy = ((GROOM_TO.feet - (CAR_BOTTOM + 1)) / 100) * Hpx;
+    const stepLen = Wpx * 0.05;
+    const dist = Math.hypot(dx, dy);
     groom.show(0);
-    gsap.set(groom, { x: 0, y: Hpx * 0.025, scale: 0.95, transformOrigin: '50% 100%' });
+    gsap.set(groom, { x: 0, y: Hpx * 0.02, scale: 0.96, transformOrigin: '50% 100%' });
     await gsap
       .timeline()
-      .to(groom, { autoAlpha: 1, duration: 0.25 })
-      .call(() => groom.show(1))
-      .to(groom, { y: 0, scale: 1, duration: 0.4, ease: 'power2.in' }, 0.1)
+      .to(groom, { autoAlpha: 1, duration: 0.3 })
+      .call(() => groom.show(1), null, 0.15)
+      .to(groom, { y: 0, scale: 1, duration: 0.45, ease: 'power1.in' }, 0.15)
       .call(() => groom.show(0));
+    await wait(150);
     const walk = { d: 0 };
     await gsap.to(walk, {
       d: dist,
       duration: (dist / stepLen) * CAR.step,
-      ease: 'sine.inOut',
+      ease: 'none',
       onUpdate: () => {
+        const f = walk.d / dist;
         const n = walk.d / stepLen;
         const fr = Math.floor(n) % 2;
         if (fr !== groom.current) groom.show(fr);
-        gsap.set(groom, { x: walk.d, y: -Math.abs(Math.sin(Math.PI * n)) * Hpx * 0.006 });
+        gsap.set(groom, {
+          x: dx * f,
+          y: dy * f - Math.abs(Math.sin(Math.PI * n)) * Hpx * 0.005,
+          scale: 1 + (GROOM_TO.scale - 1) * f,
+        });
       },
     });
     groom.show(0);
+    await wait(250);
     // the palace gates swing open
     sound.play('chime', { rate: 0.7 });
-    gsap.to(gL.firstChild, { rotationY: -105, duration: CAR.gates, ease: 'power2.inOut' });
-    gsap.to(gR.firstChild, { rotationY: 105, duration: CAR.gates, ease: 'power2.inOut' });
+    // the doors swing inwards, into the palace, on their outer hinges. They stop
+    // short of 90 degrees so we never see their (mirrored) backs.
+    gsap.fromTo(gL.firstChild, { rotationY: 0, filter: 'brightness(1)' }, { rotationY: 70, filter: 'brightness(0.8)', duration: CAR.gates, ease: 'power2.inOut' });
+    gsap.fromTo(gR.firstChild, { rotationY: 0, filter: 'brightness(1)' }, { rotationY: -70, filter: 'brightness(0.8)', duration: CAR.gates, ease: 'power2.inOut' });
     gsap.fromTo(inArch, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.8, delay: CAR.gates * 0.55 });
   }
   gsap.set(inArch, { autoAlpha: reduced ? 1 : 0 });

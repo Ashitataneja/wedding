@@ -92,15 +92,18 @@ export function frames(parent, names, opts = {}) {
     });
     wrap.current = i;
   };
-  // soft cross-fade instead of a hard swap
+  // soft swap: the new frame fades in on top of the old one, and the old one
+  // only fades once it is mostly covered, so the picture never turns see-through
   wrap.fade = (i, d = 0.2) => {
     wrap.current = i;
     kids.forEach((k, j) => {
       if (j === i) {
         k.classList.remove('off');
-        gsap.fromTo(k, { opacity: 0 }, { opacity: 1, duration: d, overwrite: true });
+        k.style.zIndex = 2;
+        gsap.fromTo(k, { opacity: 0 }, { opacity: 1, duration: d, ease: 'power1.out', overwrite: true, onComplete: () => (k.style.zIndex = '') });
       } else if (!k.classList.contains('off')) {
-        gsap.to(k, { opacity: 0, duration: d, overwrite: true, onComplete: () => { k.classList.add('off'); k.style.opacity = ''; } });
+        k.style.zIndex = 1;
+        gsap.to(k, { opacity: 0, duration: d * 0.5, delay: d * 0.5, ease: 'power1.in', overwrite: true, onComplete: () => { k.classList.add('off'); k.style.opacity = ''; k.style.zIndex = ''; } });
       }
     });
   };

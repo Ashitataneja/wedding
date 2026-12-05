@@ -79,7 +79,7 @@ export function initE3({ art, parrot }) {
       dance = gsap.timeline({ repeat: -1 });
       for (let i = 0; i < 4; i++) {
         dance
-          .call(() => dancers.fade(++step % 3, 0.1), null, i * BEAT)
+          .call(() => dancers.show(++step % 3), null, i * BEAT)
           .to(dancers, { y: -art.offsetHeight * 0.008, duration: BEAT * 0.4, ease: 'sine.out' }, i * BEAT)
           .to(dancers, { y: 0, duration: BEAT * 0.6, ease: 'sine.in' }, i * BEAT + BEAT * 0.4);
       }
