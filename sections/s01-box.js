@@ -3,7 +3,7 @@ import { layer, frames, el } from '../src/core/assets.js';
 import { gsap, reduced, wait, rand } from '../src/core/motion.js';
 import { sound } from '../src/core/sound.js';
 import { content } from '../src/core/guest.js';
-import { petalsFrom, swing, fallInto } from '../src/core/nature.js';
+import { petalsFrom, swing } from '../src/core/nature.js';
 
 const BOX = { cx: 50, cy: 54, w: 64 };
 const BELLS = [
@@ -35,6 +35,27 @@ function crumbs(seal, art) {
       onComplete: () => d.remove(),
     });
   }
+}
+
+/** One marigold falling from (random x, startY on screen) into its place. */
+function dropFlower(m, art, startY, delay) {
+  const r = m.getBoundingClientRect(), a = art.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const fromX = a.left + a.width * rand(0.22, 0.78) - cx;
+  const fromY = startY - cy;
+  const endRot = rand(-15, 15);
+  gsap.set(m, { x: fromX, y: fromY, rotation: endRot + rand(-180, 180), autoAlpha: 0 });
+  gsap
+    .timeline({ delay })
+    .set(m, { autoAlpha: 1 }, 0)
+    // gravity: speeding up all the way down; the sideways drift eases off
+    .to(m, { y: 0, duration: 0.55, ease: 'power2.in' }, 0)
+    .to(m, { x: 0, duration: 0.55, ease: 'power1.out' }, 0)
+    .to(m, { rotation: endRot, duration: 0.55, ease: 'power1.out' }, 0)
+    .call(() => m.fade(1, 0.12))
+    // a small bounce, a squash, and it settles
+    .to(m, { y: -r.height * 0.22, scaleY: 0.92, scaleX: 1.06, duration: 0.12, ease: 'power2.out' })
+    .to(m, { y: 0, scaleY: 1, scaleX: 1, duration: 0.18, ease: 'power2.in' });
 }
 
 export function initS01({ art, parrot, onDone }) {
@@ -151,38 +172,39 @@ export function initS01({ art, parrot, onDone }) {
     });
     await wait(450);
 
-    // 2. lid: it unsticks, then swings open on a hinge along its back edge,
-    //    towards us, uncovering the inside from front to back. Once upright
-    //    it is lifted away.
+    // 2. lid: lifted straight up (it grows a little as it comes towards us and
+    //    its shadow spreads and softens), held for a beat, then carried off the
+    //    top-right of the screen at a slight angle, fully visible the whole way.
     const H = art.offsetHeight;
-    gsap.set(lid, { transformOrigin: '50% 4%', transformPerspective: art.offsetWidth * 4 });
+    // make sure the tilted view is decoded, so the swap never shows an empty frame
+    await Promise.all([...lid.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
+    lid.style.zIndex = 30;
+    gsap.set(lid, { transformOrigin: '50% 50%' });
     await gsap
       .timeline()
-      .to(lid, { y: -H * 0.006, duration: 0.12, ease: 'power1.out' })
-      .to(shadow, { opacity: 0.3, duration: 0.12 }, 0)
-      .to(lid, { y: 0, duration: 0.1, ease: 'power1.in' })
-      .addLabel('swing')
-      // slow to start (the lid is heavy), then it swings up
-      .to(lid, { rotationX: 78, duration: 1.05, ease: 'power2.inOut' }, 'swing')
-      .fromTo(lid, { filter: 'brightness(1)' }, { filter: 'brightness(0.75)', duration: 1.05, ease: 'power1.in' }, 'swing')
-      .to(shadow, { opacity: 0, duration: 0.6 }, 'swing')
-      .addLabel('away', '-=0.1')
-      .to(lid, { y: -H * 0.5, autoAlpha: 0, duration: 0.7, ease: 'power2.in' }, 'away');
+      .call(() => lid.show(1)) // the tilted view only while it first comes up
+      .call(() => lid.show(0), null, 0.15)
+      .to(lid, { y: -H * 0.07, scale: 1.06, duration: 0.75, ease: 'power2.out' }, 0)
+      .fromTo(shadow, { opacity: 0.3, scale: 1, y: 0, filter: 'blur(5px)' }, { opacity: 0.5, scale: 1.1, y: H * 0.025, filter: 'blur(16px)', duration: 0.75, ease: 'power2.out' }, 0)
+      .to({}, { duration: 0.3 }) // a beat in the air
+      .addLabel('away')
+      .to(lid, { x: W * 1.15, y: -H * 1.05, rotation: 9, duration: 0.95, ease: 'power2.in' }, 'away')
+      .to(shadow, { opacity: 0, x: W * 0.15, duration: 0.45, ease: 'power1.in' }, 'away');
     lid.style.visibility = 'hidden';
     shadow.remove();
 
-    // 3. twelve marigolds flutter down one by one and settle into a ring
-    const from = art.getBoundingClientRect().top + art.offsetHeight * 0.62;
-    flowers.forEach((m, i) =>
-      fallInto(m, {
-        from: from + rand(-20, 40),
-        duration: rand(1.15, 1.45),
-        swayX: W * rand(0.025, 0.05),
-        delay: i * 0.09,
-        onLand: () => m.fade(1, 0.18),
-      })
-    );
-    await wait(11 * 90 + 1350);
+    // 3. marigolds dropped in from just above the box, two or three at a time,
+    //    each spinning its own way and bouncing a little as it lands
+    const order = gsap.utils.shuffle(flowers.slice());
+    const startY = innerHeight * 0.25;
+    let t0 = 0;
+    for (let i = 0; i < order.length; ) {
+      const n = Math.min(order.length - i, i % 2 ? 2 : 3);
+      order.slice(i, i + n).forEach((m) => dropFlower(m, art, startY, t0 + rand(0, 0.08)));
+      i += n;
+      t0 += 0.24;
+    }
+    await wait((t0 - 0.24 + 0.08 + 0.55 + 0.3) * 1000);
 
     // 4. a shower of petals
     petalsFrom(scroll, { count: 34, power: 1.1 });

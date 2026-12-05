@@ -590,7 +590,8 @@
  "S06_elephant": {
   "img": 129,
   "kind": "part",
-  "max": 600
+  "max": 600,
+  "group": "elephant"
  },
  "REF_moodboard": {
   "img": 1,
@@ -607,5 +608,43 @@
  "REF_characters_3": {
   "img": 121,
   "kind": "ref"
+ },
+ "S00_parrot_fly_up": {
+  "img": 130,
+  "kind": "part",
+  "group": "parrot_fly",
+  "max": 400
+ },
+ "S00_parrot_fly_down": {
+  "img": 131,
+  "kind": "part",
+  "group": "parrot_fly",
+  "max": 400
+ },
+ "S03_shutter_left_open": {
+  "img": 132,
+  "kind": "part",
+  "group": "shutter_open"
+ },
+ "S03_shutter_right_open": {
+  "img": 133,
+  "kind": "part",
+  "group": "shutter_open"
+ },
+ "S02_paper_roll": {
+  "img": 134,
+  "kind": "part",
+  "max": 1200
+ },
+ "S06_elephant_trunk_up": {
+  "img": 135,
+  "kind": "part",
+  "group": "elephant",
+  "max": 600
+ },
+ "E4_pheras_back": {
+  "img": 136,
+  "kind": "part",
+  "group": "pheras"
  }
 }

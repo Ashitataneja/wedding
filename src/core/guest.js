@@ -2,6 +2,18 @@
 import content from '../../content.json';
 import guests from '../../guests.json';
 
+// Placeholders: any value still starting with "TODO" (and a map link that still
+// points at "TODO") is blanked here, so a guest never sees it. Every section
+// leaves out a line, row or button whose text is empty.
+(function scrub(o) {
+  for (const k in o) {
+    const v = o[k];
+    if (typeof v === 'string') {
+      if (/^\s*TODO/i.test(v) || (k === 'map' && /TODO/.test(v))) o[k] = '';
+    } else if (v && typeof v === 'object') scrub(v);
+  }
+})(content);
+
 const TZ_OFFSET = '+05:30'; // all times in content.json are India time (Asia/Kolkata)
 
 export function eventStart(ev) {

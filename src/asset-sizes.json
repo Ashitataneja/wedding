@@ -437,11 +437,11 @@
 ],
 "E4_pheras_walk_1": [
 800,
-691
+616
 ],
 "E4_pheras_walk_2": [
 800,
-691
+616
 ],
 "S05_bg": [
 1024,
@@ -465,6 +465,38 @@
 ],
 "S06_elephant": [
 600,
-543
+549
+],
+"S00_parrot_fly_up": [
+400,
+339
+],
+"S00_parrot_fly_down": [
+400,
+339
+],
+"S03_shutter_left_open": [
+285,
+800
+],
+"S03_shutter_right_open": [
+285,
+800
+],
+"S02_paper_roll": [
+1200,
+205
+],
+"S06_elephant_trunk_up": [
+600,
+549
+],
+"E4_pheras_back": [
+800,
+616
+],
+"S03_pattern": [
+1024,
+152
 ]
 }

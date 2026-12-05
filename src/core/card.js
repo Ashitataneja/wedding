@@ -19,7 +19,7 @@ export function icsFor(ev) {
     `DTEND:${utc(eventEnd(ev))}`,
     `SUMMARY:${esc(`${ev.name} · ${bride} & ${groom}`)}`,
     `LOCATION:${esc([ev.venue, ev.address].filter(Boolean).join(', '))}`,
-    `DESCRIPTION:${esc(`Dress code: ${ev.dress}. ${hashtag}`)}`,
+    `DESCRIPTION:${esc([ev.dress && `Dress code: ${ev.dress}.`, hashtag].filter(Boolean).join(' '))}`,
     'END:VEVENT', 'END:VCALENDAR',
   ].join('\r\n');
 }
@@ -31,32 +31,40 @@ function googleLink(ev) {
     text: `${ev.name} · ${bride} & ${groom}`,
     dates: `${utc(eventStart(ev))}/${utc(eventEnd(ev))}`,
     location: [ev.venue, ev.address].filter(Boolean).join(', '),
-    details: `Dress code: ${ev.dress}`,
+    details: ev.dress ? `Dress code: ${ev.dress}` : '',
   });
   return `https://calendar.google.com/calendar/render?${q}`;
 }
 
+const shortDate = (ev) =>
+  eventStart(ev).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+
+/**
+ * A compact cream ticket with scalloped edges, laid over the bottom of the
+ * event's scene. Line 1: name, date and time. Line 2: venue and two small
+ * buttons. Line 3: dress code. Empty values (placeholders) are left out.
+ */
 export function detailsCard(parent, ev, { theme = '' } = {}) {
-  const card = el('div', `card ${theme}`, parent, { role: 'group', 'aria-label': `${ev.name} details` });
-  el('h3', 'card-title', card, { text: ev.name });
-  const dl = el('dl', 'card-list', card);
-  const row = (k, v) => {
-    if (!v) return;
-    el('dt', '', dl, { text: k });
-    el('dd', '', dl, { text: v });
-  };
-  row('When', `${longDate(ev)}, ${time(eventStart(ev))}`);
-  row('Where', ev.venue);
-  row('', ev.address);
-  row('Wear', ev.dress);
-  const acts = el('div', 'card-actions', card);
-  el('a', 'btn', acts, { href: ev.map, target: '_blank', rel: 'noopener', text: 'Get directions' });
-  const cal = el('a', 'btn btn-alt', acts, {
-    href: 'data:text/calendar;charset=utf-8,' + encodeURIComponent(icsFor(ev)),
-    download: `${ev.id}-parampra.ics`,
-    text: 'Add to calendar',
-  });
+  const wrap = el('div', `ticket-wrap ${theme}`, parent);
+  const card = el('div', 'ticket', wrap, { role: 'group', 'aria-label': `${ev.name} details` });
+  const l1 = el('p', 'ticket-l1', card);
+  el('span', 'ticket-name', l1, { text: ev.name });
+  el('span', 'ticket-when', l1, { text: `${shortDate(ev)} · ${time(eventStart(ev))}`, title: longDate(ev) });
+
+  const l2 = el('div', 'ticket-l2', card);
+  // the venue name on its one line; the address goes to Directions and the calendar
+  const where = ev.venue || ev.address;
+  if (where) el('span', 'ticket-venue', l2, { text: where, title: [ev.venue, ev.address].filter(Boolean).join(', ') });
+  const acts = el('span', 'ticket-actions', l2);
+  if (ev.map) el('a', 'tbtn', acts, { href: ev.map, target: '_blank', rel: 'noopener', text: 'Directions' });
+  // Apple devices open the calendar file; everyone else gets Google Calendar
+  const cal = apple
+    ? el('a', 'tbtn tbtn-alt', acts, { href: 'data:text/calendar;charset=utf-8,' + encodeURIComponent(icsFor(ev)), download: `${ev.id}-parampra.ics`, text: 'Add to calendar' })
+    : el('a', 'tbtn tbtn-alt', acts, { href: googleLink(ev), target: '_blank', rel: 'noopener', text: 'Add to calendar' });
   cal.setAttribute('aria-label', `Add ${ev.name} to your calendar`);
-  el('a', 'card-small', card, { href: googleLink(ev), target: '_blank', rel: 'noopener', text: 'or add to Google Calendar' });
+
+  if (ev.dress) el('p', 'ticket-l3', card, { text: `Dress code: ${ev.dress}` });
+  card.wrap = wrap;
   return card;
 }

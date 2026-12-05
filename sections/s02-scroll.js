@@ -13,7 +13,7 @@ const PAPER_H = (64 * (1200 / 608)) / 1.5; // natural paper height in % of artwo
 const SNAP = 0.6;
 
 export const images = [
-  'S02_bg', 'S02_rod', 'S02_paper', 'S02_ribbon_tied', 'S02_ribbon_loose', 'S02_tassel',
+  'S02_bg', 'S02_rod', 'S02_paper', 'S02_paper_roll', 'S02_ribbon_tied', 'S02_ribbon_loose', 'S02_tassel',
   'S02_lotus_bud', 'S02_lotus_half', 'S02_lotus_open', 'S02_diya_off', 'S02_diya_on', 'S02_diya_flicker',
 ];
 
@@ -27,7 +27,7 @@ export function initS02({ art, parrot, onOpen }) {
   const paper = layer(stage, 'S02_paper', { ...PAPER, alt: '' });
   const text = el('div', 'invite', stage, { 'aria-live': 'polite' });
   const lines = [];
-  const line = (t, cls = '') => lines.push(el('p', 'line ' + cls, text, { text: t }));
+  const line = (t, cls = '') => t && lines.push(el('p', 'line ' + cls, text, { text: t }));
   line(c.invite_top, 'small caps');
   line(c.invite_blessing, 'small');
   line(`${content.couple.bride} & ${content.couple.groom}`, 'names');
@@ -45,6 +45,10 @@ export function initS02({ art, parrot, onOpen }) {
   const bottom = el('div', 'layer s02-bottom', stage);
   Object.assign(bottom.style, { left: 0, top: 0, width: '100%', height: '100%', pointerEvents: 'none' });
   const rod = layer(bottom, 'S02_rod', { cx: 50, cy: CLOSED_Y, w: 84, alt: '' });
+  // the paper still wound round the bottom rod: it gets thinner as it unrolls,
+  // and faint turns on its surface move round as the rod spins
+  const roll = layer(bottom, 'S02_paper_roll', { cx: 50, cy: CLOSED_Y, w: PAPER.w + 4, alt: '' });
+  const turns = el('div', 'roll-turns', roll, { 'aria-hidden': 'true' });
   const tassel = layer(bottom, 'S02_tassel', { cx: 50, t: CLOSED_Y + 2.4, w: 9, button: true, label: 'Pull the tassel down to open the scroll', cls: 'tappable tassel' });
   tassel.style.pointerEvents = 'auto';
   tassel.setAttribute('data-allow-touch', '');
@@ -72,17 +76,17 @@ export function initS02({ art, parrot, onOpen }) {
   let done = false;
   const range = () => (art.offsetHeight * (OPEN_Y - CLOSED_Y)) / 100;
   const setRod = gsap.quickSetter(bottom, 'y', 'px');
-  const rodTilt = gsap.quickTo(rod, 'rotation', { duration: 0.25, ease: 'power2.out' });
   const lineMarks = () => lines.map((l) => ((l.offsetTop + text.offsetTop + l.offsetHeight) / art.offsetHeight) * 100);
   let marks = [];
 
-  function setProgress(p, velocity = 0) {
+  function setProgress(p) {
     progress = gsap.utils.clamp(0, 1, p);
     const rodY = CLOSED_Y + progress * (OPEN_Y - CLOSED_Y);
     setRod(progress * range());
     const shown = Math.max(0, rodY - 1.5 - PAPER.t);
     paper.firstChild.style.clipPath = `inset(0 0 ${Math.max(0, 100 - (shown / PAPER_H) * 100)}% 0)`;
-    rodTilt(gsap.utils.clamp(-3, 3, velocity * 0.015));
+    gsap.set(roll, { scaleY: 1 - 0.65 * progress });
+    turns.style.backgroundPositionY = progress * range() * 0.9 + 'px';
     lines.forEach((l, i) => l.classList.toggle('shown', rodY - 2 > marks[i]));
   }
 
@@ -102,10 +106,9 @@ export function initS02({ art, parrot, onOpen }) {
         hint.style.visibility = 'hidden';
       },
       onDrag() {
-        setProgress(this.y / range(), this.deltaY * 60);
+        setProgress(this.y / range());
       },
       onRelease() {
-        rodTilt(0);
         if (progress >= SNAP) finish();
         else gsap.to(proxy, { y: 0, duration: reduced ? 0.1 : 0.75, ease: 'back.out(1.7)', onUpdate: () => setProgress(gsap.getProperty(proxy, 'y') / range()) });
       },
@@ -231,7 +234,9 @@ export function initS02({ art, parrot, onOpen }) {
     hint.style.visibility = 'visible';
     skip.style.visibility = 'visible';
     if (reduced) return gsap.fromTo(stage, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 });
-    return gsap.fromTo(stage, { scale: 0.35, autoAlpha: 0, transformOrigin: '50% 20%' }, { scale: 1, autoAlpha: 1, duration: 0.9, ease: 'back.out(1.4)' });
+    // the scroll is already in place (the box zoomed into it); the hints fade in
+    gsap.set(stage, { autoAlpha: 1 });
+    return gsap.fromTo([hint, skip], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, delay: 0.2 });
   }
   const xy = (p) => [p.x, p.y];
 

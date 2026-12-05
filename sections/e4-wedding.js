@@ -1,12 +1,14 @@
 // E4 Wedding, three screens: the car arrives, the baraat, the pheras.
-import { layer, frames, el } from '../src/core/assets.js';
+import { layer, frames, el, src } from '../src/core/assets.js';
 import { gsap, ScrollTrigger, Draggable, reduced, rand, wait } from '../src/core/motion.js';
 import { sound } from '../src/core/sound.js';
 import { content, formatDate, formatTime } from '../src/core/guest.js';
 import { petalsFrom, lightDiya } from '../src/core/nature.js';
+import { lockScroll, unlockScroll } from '../src/core/lock.js';
 
 // Car timing (seconds). Adjust these to match the reference reel.
-const CAR = { drive: 2.8, brake: 0.9, door: 0.45, step: 0.44, gates: 2.2 };
+// The whole arrival (drive in, stop, door, groom out, gates open) is about 6 s.
+const CAR = { drive: 2.0, brake: 0.6, door: 0.35, step: 0.3, gates: 1.6 };
 // Sizes are to scale: the groom (with his safa) stands about a quarter taller than the car.
 const CAR_W = 70; // % of the art width
 const GROOM_H = 25; // % of the art height
@@ -14,13 +16,21 @@ const DOOR_X = 0.6; // where the door opens, as a fraction of the car image
 const CAR_BOTTOM = 85; // wheels touch the road here (% of art height)
 // the groom walks forwards and to the right, away from the car, so there is
 // space between them: from the door to this spot (feet, % of the art)
-const GROOM_TO = { x: 80, feet: 96, scale: 1.08 };
+const GROOM_TO = { x: 80, feet: 90, scale: 1.08 };
 const ROUNDS = 7;
 
-export function initE4({ arts, parrot, ev }) {
+export function initE4({ arts, parrot, ev, card }) {
+  // the three scenes join directly (no cream in between): each one tucks under
+  // the next, with a toran over the seam
+  arts[0].classList.add('e4-gate');
+  arts[1].classList.add('e4-baraat');
+  [[arts[1], 4], [arts[2], 0]].forEach(([a, at]) => {
+    const t = el('img', 'toran', a, { src: src('S00_toran'), alt: '', 'aria-hidden': 'true', loading: 'lazy' });
+    t.style.top = at + '%';
+  });
   car(arts[0], parrot, ev);
   baraat(arts[1], parrot);
-  pheras(arts[2]);
+  pheras(arts[2], card);
 }
 
 /* ------------------------------------------------------------------ car -- */
@@ -56,14 +66,31 @@ function car(art, parrot, ev) {
   const W = () => art.offsetWidth;
   const wheelD = () => W() * carW * 0.16 / 100;
 
+  let skipped = false;
+  const gates = () => {
+    sound.play('chime', { rate: 0.7 });
+    // the doors swing inwards, into the palace, on their outer hinges. They stop
+    // short of 90 degrees so we never see their (mirrored) backs.
+    gsap.fromTo(gL.firstChild, { rotationY: 0, filter: 'brightness(1)' }, { rotationY: 70, filter: 'brightness(0.8)', duration: CAR.gates, ease: 'power2.inOut' });
+    gsap.fromTo(gR.firstChild, { rotationY: 0, filter: 'brightness(1)' }, { rotationY: -70, filter: 'brightness(0.8)', duration: CAR.gates, ease: 'power2.inOut' });
+    gsap.fromTo(inArch, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.8, delay: CAR.gates * 0.55 });
+    return wait(CAR.gates * 1000);
+  };
+  /** Everything where the arrival leaves it (used by Skip and reduced motion). */
+  function finalState() {
+    gsap.killTweensOf([rig, body, groom, gL.firstChild, gR.firstChild, inArch]);
+    gsap.set(rig, { x: 0 });
+    gsap.set(body, { rotation: 0, y: 0 });
+    body.show(1);
+    groom.show(0);
+    gsap.set(groom, { autoAlpha: 1, x: ((GROOM_TO.x - doorX) / 100) * art.offsetWidth, y: ((GROOM_TO.feet - CAR_BOTTOM - 1) / 100) * art.offsetHeight, scale: GROOM_TO.scale, transformOrigin: '50% 100%' });
+    gsap.set(gL.firstChild, { rotationY: 70, filter: 'brightness(0.8)' });
+    gsap.set(gR.firstChild, { rotationY: -70, filter: 'brightness(0.8)' });
+    gsap.set(inArch, { autoAlpha: 1, y: 0 });
+  }
+
   async function play() {
-    if (reduced) {
-      body.show(1);
-      gsap.set(groom, { x: ((GROOM_TO.x - doorX) / 100) * art.offsetWidth, y: ((GROOM_TO.feet - CAR_BOTTOM - 1) / 100) * art.offsetHeight, scale: GROOM_TO.scale, transformOrigin: '50% 100%' });
-      gsap.to(groom, { autoAlpha: 1, duration: 0.4 });
-      gsap.to([gL, gR], { autoAlpha: 0, duration: 0.5 });
-      return;
-    }
+    if (reduced) return finalState();
     const start = -W() * 1.1;
     gsap.set(rig, { x: start });
     let puffT = 0;
@@ -83,13 +110,16 @@ function car(art, parrot, ev) {
         }
       },
     });
+    if (skipped) return;
     // braking: the nose dips on the front springs, then rocks back and settles
     await gsap
       .timeline()
-      .to(body, { rotation: 1.8, y: 2, transformOrigin: '85% 95%', duration: 0.16, ease: 'power2.out' })
+      .to(body, { rotation: 1.8, y: 2, transformOrigin: '85% 95%', duration: 0.14, ease: 'power2.out' })
       .to(body, { rotation: 0, y: 0, duration: CAR.brake, ease: 'elastic.out(1, 0.35)' });
+    if (skipped) return;
     body.fade(1, CAR.door);
-    await wait(CAR.door * 1000 + 150);
+    await wait(CAR.door * 1000 + 100);
+    if (skipped) return;
     // the groom steps down out of the car, then walks forwards and to the
     // right, clear of it, at an even pace. His legs follow the distance he
     // covers, so the steps never slide.
@@ -102,15 +132,18 @@ function car(art, parrot, ev) {
     gsap.set(groom, { x: 0, y: Hpx * 0.02, scale: 0.96, transformOrigin: '50% 100%' });
     await gsap
       .timeline()
-      .to(groom, { autoAlpha: 1, duration: 0.3 })
-      .call(() => groom.show(1), null, 0.15)
-      .to(groom, { y: 0, scale: 1, duration: 0.45, ease: 'power1.in' }, 0.15)
+      .to(groom, { autoAlpha: 1, duration: 0.25 })
+      .call(() => groom.show(1), null, 0.12)
+      .to(groom, { y: 0, scale: 1, duration: 0.35, ease: 'power1.in' }, 0.12)
       .call(() => groom.show(0));
-    await wait(150);
+    if (skipped) return;
     const walk = { d: 0 };
+    const walkDur = (dist / stepLen) * CAR.step;
+    // the gates start to open while he is halfway there
+    const opened = wait(walkDur * 500).then(() => !skipped && gates());
     await gsap.to(walk, {
       d: dist,
-      duration: (dist / stepLen) * CAR.step,
+      duration: walkDur,
       ease: 'none',
       onUpdate: () => {
         const f = walk.d / dist;
@@ -124,27 +157,42 @@ function car(art, parrot, ev) {
         });
       },
     });
+    if (skipped) return;
     groom.show(0);
-    await wait(250);
-    // the palace gates swing open
-    sound.play('chime', { rate: 0.7 });
-    // the doors swing inwards, into the palace, on their outer hinges. They stop
-    // short of 90 degrees so we never see their (mirrored) backs.
-    gsap.fromTo(gL.firstChild, { rotationY: 0, filter: 'brightness(1)' }, { rotationY: 70, filter: 'brightness(0.8)', duration: CAR.gates, ease: 'power2.inOut' });
-    gsap.fromTo(gR.firstChild, { rotationY: 0, filter: 'brightness(1)' }, { rotationY: -70, filter: 'brightness(0.8)', duration: CAR.gates, ease: 'power2.inOut' });
-    gsap.fromTo(inArch, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.8, delay: CAR.gates * 0.55 });
+    await opened;
   }
   gsap.set(inArch, { autoAlpha: reduced ? 1 : 0 });
   gsap.set(rig, { x: -W() * 1.1 });
-  const io = new IntersectionObserver(
-    (e) => {
-      if (!e[0].isIntersecting) return;
-      io.disconnect();
-      play();
+
+  // The arrival starts once the gate screen is fully in view; the page holds
+  // still on it until the gates are open. "Skip" jumps to the end.
+  const skip = el('button', 'mini-skip car-skip', art, { type: 'button', text: c.skip, 'aria-label': 'Skip the car arrival' });
+  gsap.set(skip, { autoAlpha: 0 });
+  let release = null;
+  skip.addEventListener('click', () => {
+    if (skipped) return;
+    skipped = true;
+    finalState();
+    release && release();
+  });
+  ScrollTrigger.create({
+    trigger: art,
+    start: () => (art.offsetHeight <= innerHeight ? 'bottom bottom' : 'top top'),
+    once: true,
+    onEnter: async () => {
+      // a jump past the scene (menu, link) shows it finished, without holding the page
+      const r = art.getBoundingClientRect();
+      if (reduced || r.bottom < 0 || r.top > innerHeight) return finalState();
+      lockScroll();
+      // settle the screen on the scene (centred) before the car comes in
+      const y = art.getBoundingClientRect().top + scrollY - Math.max(0, (innerHeight - art.offsetHeight) / 2);
+      gsap.to(window, { scrollTo: { y, autoKill: false }, duration: 0.35, ease: 'power2.out' });
+      gsap.to(skip, { autoAlpha: 1, duration: 0.4, delay: 0.6 });
+      await Promise.race([play(), new Promise((r) => (release = r))]);
+      gsap.to(skip, { autoAlpha: 0, duration: 0.3 });
+      unlockScroll();
     },
-    { threshold: 0.55 }
-  );
-  io.observe(art);
+  });
 }
 
 function dust(art, rig, speed) {
@@ -217,7 +265,7 @@ function blast(art, player, bell) {
 }
 
 /* --------------------------------------------------------------- pheras -- */
-function pheras(art) {
+function pheras(art, ticket) {
   const c = content.copy;
   art.classList.add('cream');
   el('h2', 'heading e4-pheras-title', art, { text: c.pheras_title });
@@ -235,10 +283,17 @@ function pheras(art) {
     lick();
   }
 
-  const walker = frames(art, ['E4_pheras_walk_1', 'E4_pheras_walk_2'], { l: 0, t: 0, w: 34, alt: 'The couple walking around the fire' });
+  const walker = frames(art, ['E4_pheras_walk_1', 'E4_pheras_walk_2', 'E4_pheras_back'], { l: 0, t: 0, w: 34, alt: 'The couple walking around the fire' });
   gsap.set(walker, { xPercent: -50, yPercent: -100 });
 
+  // progress: a thin line along seven small diyas at the bottom, filling up
+  // as the couple walks; each diya lights when its phera is complete
+  const track = el('div', 'phera-track', art, { 'aria-hidden': 'true' });
+  const fill = el('div', 'phera-fill', track);
+  gsap.set(fill, { scaleX: 0, transformOrigin: '0% 50%' });
   const diyas = Array.from({ length: ROUNDS }, (_, i) => frames(art, ['S02_diya_off', 'S02_diya_on', 'S02_diya_flicker'], { cx: 23 + i * 9, t: 95, w: 6, alt: '' }));
+  // the wedding ticket appears once the seventh phera is done
+  if (ticket) gsap.set(ticket.wrap, { autoAlpha: 0 });
   const knot = frames(art, ['E4_gathbandhan_loose', 'E4_gathbandhan_tied'], { cx: 50, cy: 90.5, w: 40, alt: 'The gathbandhan scarf' });
   const handle = el('button', 'knot-handle', art, { type: 'button', 'aria-label': 'Drag the scarf end to the other end to tie the knot' });
   handle.setAttribute('data-allow-touch', '');
@@ -282,7 +337,7 @@ function pheras(art) {
   handle.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), tie()));
 
   // --- seven rounds, linked to the scroll ---------------------------------------
-  // Each phera takes about one screen of scrolling. A card in the mandap says
+  // Each phera takes about a third of a screen of scrolling. A card in the mandap says
   // which phera it is and what it means; a diya lights as each one is completed.
   const meanings = content.pheras || [];
   const card = el('div', 'panel phera-card', art, { 'aria-live': 'polite' });
@@ -316,15 +371,16 @@ function pheras(art) {
     const R = Math.sqrt(((C.rx * W) ** 2 + (C.ry * H) ** 2) / 2) / 100;
     const steps = (phi * R) / (W * 0.04);
     gsap.set(walker, { x: (x / 100) * W, y: (y / 100) * H - Math.abs(Math.sin(Math.PI * steps)) * H * 0.004, scale: 0.78 + 0.22 * depth, zIndex: front ? 6 : 4 });
-    if (side !== front) {
-      side = front;
-      // walking right in front of the fire, left behind it (E4_pheras_back is not in Figma yet)
-      gsap.set(walker.children, { scaleX: front ? 1 : -1 });
-    }
-    if (!reduced && p < 1) {
+    // walking right in front of the fire (two stepping frames), and back to
+    // the left behind it (E4_pheras_back, the couple seen from the far side)
+    side = front;
+    if (!front && p < 1) {
+      if (walker.current !== 2) walker.show(2);
+    } else if (!reduced && p < 1) {
       const fr = Math.floor(steps) % 2;
       if (fr !== walker.current) walker.show(fr);
     }
+    gsap.set(fill, { scaleX: p });
     const done = Math.min(ROUNDS, Math.floor(p * ROUNDS + 0.001));
     while (lit < done) lightDiya(diyas[lit++]);
     if (p >= 0.999) {
@@ -334,6 +390,10 @@ function pheras(art) {
         complete = true;
         petalsFrom(card, { count: 40, power: 1 });
         sound.play('chime');
+        if (ticket) {
+          gsap.to([track, ...diyas, knot], { autoAlpha: 0, duration: 0.5, delay: 1.2 });
+          gsap.fromTo(ticket.wrap, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.6, delay: 1.3, ease: 'power2.out' });
+        }
       }
     } else if (tied) {
       const n = Math.min(ROUNDS - 1, Math.floor(p * ROUNDS));
@@ -341,11 +401,11 @@ function pheras(art) {
     }
   }
   setWalk(0);
-  const ROUND_SCROLL = 85; // % of the screen height scrolled per phera
+  const ROUND_SCROLL = 35; // % of the screen height scrolled per phera (about 3 screens in all)
   ScrollTrigger.create({
     trigger: art,
     start: () => (art.offsetHeight < innerHeight ? 'center center' : 'top top'),
-    end: `+=${ROUND_SCROLL * ROUNDS + 60}%`,
+    end: `+=${ROUND_SCROLL * ROUNDS + 35}%`,
     pin: true,
     anticipatePin: 1,
     scrub: reduced ? true : 1.2,
@@ -354,7 +414,7 @@ function pheras(art) {
       if (!tied && st.progress > lead) tie(); // never stuck: the knot ties itself if skipped
       if (!tied) return;
       // the last stretch of the pin holds on the finished scene
-      const p = gsap.utils.clamp(0, 1, (st.progress - lead) / 0.88);
+      const p = gsap.utils.clamp(0, 1, (st.progress - lead) / ((ROUND_SCROLL * ROUNDS) / (ROUND_SCROLL * ROUNDS + 35)));
       setWalk(p);
     },
   });

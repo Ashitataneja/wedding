@@ -67,16 +67,61 @@ initS01({
   art: s1.art,
   parrot,
   async onDone(rolled) {
-    // the rolled scroll lifts out of the box and grows towards the viewer while the
-    // page glides down to S02, where the same scroll is waiting: one continuous move
-    if (!reduced) {
-      gsap.timeline()
-        .to(rolled, { y: -innerHeight * 0.04, scale: 1.08, duration: 0.45, ease: 'sine.out' })
-        .to(rolled, { y: innerHeight * 0.35, scale: 1.9, autoAlpha: 0, duration: 1.1, ease: 'power2.in' });
-      gsap.fromTo(s2.art, { scale: 0.86, autoAlpha: 0.4 }, { scale: 1, autoAlpha: 1, duration: 1.4, delay: 0.35, ease: 'power3.out' });
+    const sec2 = s2.section;
+    if (reduced) {
+      window.scrollTo(0, sec2.offsetTop);
+      return s02.enter();
     }
-    await wait(reduced ? 0 : 350);
-    gsap.to(window, { scrollTo: { y: s2.section.offsetTop, autoKill: false }, duration: reduced ? 0 : 1.3, ease: 'power3.inOut' });
+    // One camera move, no page scrolling: zoom into the box around the rolled
+    // scroll while it stands up, crossfade in place to the S02 closed scroll
+    // (same size, same spot), let S01 fade out behind it, then jump the page.
+    const stage = s2.art.querySelector('.s02-scroll');
+    const rods = [...stage.querySelectorAll('[data-layer="S02_rod"]')].map((r) => r.getBoundingClientRect());
+    const top2 = sec2.getBoundingClientRect().top;
+    const T = { l: rods[0].left, r: rods[0].right, t: Math.min(rods[0].top, rods[1].top) - top2, b: Math.max(rods[0].bottom, rods[1].bottom) - top2 };
+    const R = rolled.getBoundingClientRect();
+    const S = s1.section.getBoundingClientRect();
+    const k = (T.r - T.l) / R.width;
+    const rc = { x: R.left + R.width / 2 - S.left, y: R.top + R.height / 2 - S.top };
+    const tc = { x: (T.l + T.r) / 2 - S.left, y: (T.t + T.b) / 2 - S.top };
+    const stand = (T.b - T.t) / (R.height * k); // how much taller it is standing up
+
+    // S02 laid over S01 at the spot it will occupy after the jump, empty for now
+    const bgFade = el('div', 'bg-fade', sec2, { 'aria-hidden': 'true' });
+    sec2.prepend(bgFade);
+    Object.assign(bgFade.style, { position: 'absolute', inset: 0, background: getComputedStyle(sec2).background });
+    const bgImage = sec2.style.backgroundImage;
+    sec2.style.background = 'transparent';
+    const others = [...s2.art.children, sec2.querySelector('.toran'), sec2.querySelector('.skip')].filter((n) => n && n !== stage);
+    sec2.style.willChange = 'transform';
+    gsap.set(sec2, { y: -top2, zIndex: 40 });
+    gsap.set([bgFade, ...others], { autoAlpha: 0 });
+    gsap.set(stage, { autoAlpha: 0 });
+
+    await gsap
+      .timeline()
+      .to(s1.section, { x: tc.x - k * rc.x, y: tc.y - k * rc.y, scale: k, transformOrigin: '0 0', duration: 1.3, ease: 'power2.inOut' }, 0)
+      .to(rolled, { scaleY: stand, duration: 1.3, ease: 'power2.inOut' }, 0)
+      .fromTo(rolled, { rotationX: 0 }, { rotationX: -28, transformPerspective: 500, duration: 0.65, ease: 'sine.out', yoyo: true, repeat: 1 }, 0)
+      // crossfade in place to the closed scroll
+      .to(stage, { autoAlpha: 1, duration: 0.35, ease: 'none' }, '>-0.05')
+      .to(rolled, { autoAlpha: 0, duration: 0.35, ease: 'none' }, '<0.1')
+      // the S02 artwork comes up behind it and S01 fades out
+      .to([bgFade, ...others.filter((n) => !n.classList.contains('hint') && !n.classList.contains('skip'))], { autoAlpha: 1, duration: 0.6, ease: 'sine.inOut' })
+      .to(s1.section, { autoAlpha: 0, duration: 0.6, ease: 'sine.inOut' }, '<');
+
+    // the jump: S02 back in the flow and the page moved to it in the same frame.
+    // S02 keeps its own compositor layer, so nothing has to repaint at the jump.
+    gsap.set(sec2, { y: 0 });
+    window.scrollTo(0, sec2.offsetTop);
+    gsap.set(s1.section, { clearProps: 'transform,opacity,visibility' });
+    others.forEach((n) => gsap.set(n, { clearProps: 'opacity,visibility' }));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      sec2.style.background = '';
+      sec2.style.backgroundImage = bgImage;
+      gsap.set(sec2, { zIndex: '' });
+      setTimeout(() => bgFade.remove(), 400);
+    }));
     s02.enter();
   },
 });
@@ -115,8 +160,8 @@ function buildRest() {
     if (ev.id === 'wedding') {
       arts.push(el('div', 'art', section), el('div', 'art art-pheras', section));
     }
-    const band = el('div', 'band band-card', section);
-    const card = detailsCard(band, ev, { theme: THEMES[ev.id] });
+    // the ticket sits over the bottom of the event's last scene
+    const card = detailsCard(arts[arts.length - 1], ev, { theme: THEMES[ev.id] });
     build({ art, arts, parrot, card, ev });
     navItems.push([ev.name, section]);
   });

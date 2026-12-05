@@ -33,7 +33,7 @@ export function initS04({ art, parrot }) {
 
   const stamps = SPOTS.map(([cx, cy, rot], i) => {
     const story = content.story[i] || { caption: '' };
-    const b = el('button', 'layer stamp-flip tappable', art, { type: 'button', 'aria-label': `Story ${i + 1}: ${story.caption}. Tap to flip`, 'aria-pressed': 'false' });
+    const b = el('button', 'layer stamp-flip tappable', art, { type: 'button', 'aria-label': story.caption ? `Story ${i + 1}: ${story.caption}. Tap to flip` : `Story ${i + 1}`, 'aria-pressed': 'false' });
     const w = 21, h = (w * 1.25) / 1.5;
     Object.assign(b.style, { left: cx - w / 2 + '%', top: cy - h / 2 + '%', width: w + '%', height: h + '%' });
     const inner = el('div', 'flip-inner', b);

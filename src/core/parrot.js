@@ -12,6 +12,9 @@ export function createParrot(column) {
   const flip = el('div', 'parrot-flip', root);
   const f = frames(flip, NAMES, { l: 0, t: 0, w: 100 });
   f.style.cssText = 'position:relative;left:0;top:0;width:100%;height:auto;aspect-ratio:216/400';
+  // the flying frames are wider than the sitting bird: shown at their own
+  // proportions, spread around the sitting bird's body, never stretched
+  FLY.forEach((_, i) => f.children[i].classList.add('fly-frame'));
   const sitI = NAMES.indexOf('S00_parrot_sit');
   const lookI = NAMES.indexOf('S00_parrot_look');
   let pos = null;

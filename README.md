@@ -12,14 +12,14 @@ npm run build    # static site in dist/
 
 | Section | File | What the guest does |
 | --- | --- | --- |
-| S01 Box | `sections/s01-box.js` | Tap the seal. The lid lifts, marigolds drift into a ring and the scroll rises out. |
+| S01 Box | `sections/s01-box.js` | Tap the seal. The lid lifts off, marigolds drop into a ring, and the view zooms into the box onto the scroll. |
 | S02 Scroll | `sections/s02-scroll.js` | Untie the ribbon, then pull the tassel down to unroll the invite. |
 | S03 Jharokha | `sections/s03-jharokha.js` | Scrolling opens the shutters. Tap the couple for petals. |
 | S04 Our story | `sections/s04-story.js` | Stamps land as you scroll. Tap one to flip it. |
 | E1 Haldi | `sections/e1-haldi.js` | Tap the bowl: the splash fills the screen, then gathers into the details card. |
 | E2 Mehendi | `sections/e2-mehendi.js` | Paint the henna with a finger, then find "P & P" in the palm. |
 | E3 Sangeet | `sections/e3-sangeet.js` | Curtains part with the scroll. The cassette plays music and the couple dances. |
-| E4 Wedding | `sections/e4-wedding.js` | The car arrives and the gates open, the band marches with the scroll, then tie the knot for the seven pheras. |
+| E4 Wedding | `sections/e4-wedding.js` | The page holds while the car arrives and the gates open (Skip to jump ahead), the band marches with the scroll, then tie the knot for the seven pheras. |
 | S05 Countdown | `sections/s05-countdown.js` | Live days, hours and minutes to the guest's next event. Tap the sun or moon. |
 | S06 Blessings | `sections/s06-blessings.js` | Families, diyas that light as you arrive, and elephants that trumpet. |
 
@@ -37,7 +37,7 @@ Send `https://ashitataneja.github.io/wedding/?g=friends`. That guest sees only t
 
 ## Copy, names and dates
 
-Everything a guest reads is in `content.json`. Any value starting with `TODO` is a placeholder.
+Everything a guest reads is in `content.json`. Any value starting with `TODO` is a placeholder: the site hides it, so guests never see it. The current list is in `docs/placeholders.md`.
 
 - `couple`: names and the hashtag.
 - `copy`: every hint, title and button label.
@@ -53,11 +53,11 @@ Everything a guest reads is in `content.json`. Any value starting with `TODO` is
 
 After re-running it, also run `python3 scripts/fix_bulb_glow.py` (smooth glow around the sangeet bulbs) and `python3 scripts/fix_enclosed_bg.py E3_dance_1 E3_dance_2 E3_dance_3` (removes background trapped between arms and legs).
 
-Any image missing from `public/img/` shows as a labelled grey box. Missing and renamed art is listed in `docs/asset-audit.md`. Where a section needs art that does not exist yet (for example the parrot's flying frames, `E4_pheras_back`, `S06_elephant_trunk_up`), the code uses a fallback until the image is added.
+Any image missing from `public/img/` shows as a labelled grey box. Missing and renamed art is listed in `docs/asset-audit.md`. Where a section needs art that does not exist yet, the code uses a fallback until the image is added. `S03_pattern` (the red band behind the names in S03) is cut from `S03_bg`; re-make it if that background changes.
 
 Sounds are placeholders in `public/sound/` (`chime`, `petal`, `dholak`, `trumpet`, `elephant`, `sangeet`). To replace one, drop in a file with the same name.
 
-To retime the car arrival, edit the `CAR` timings at the top of `sections/e4-wedding.js`.
+To retime the car arrival (about 6 s; the page holds still until it ends), edit the `CAR` timings at the top of `sections/e4-wedding.js`.
 
 ## Deploy (GitHub Pages)
 
