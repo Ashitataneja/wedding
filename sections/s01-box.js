@@ -64,7 +64,7 @@ export function initS01({ art, parrot, onDone }) {
   Object.assign(box.style, { left: '0', top: '0', width: '100%', height: '100%' });
 
   layer(box, 'S01_box_base', { ...BOX, alt: 'An open gift box lined with cream silk' });
-  const scroll = layer(box, 'S01_scroll_rolled', { cx: 50, cy: 52.7, w: 51, button: true, label: 'Open the invitation scroll', cls: 'tappable' });
+  const scroll = layer(box, 'S01_scroll_rolled', { cx: 50, cy: 55.4, w: 33, button: true, label: 'Open the invitation scroll', cls: 'tappable' });
   scroll.disabled = true;
 
   // 12 marigold spots on an oval around the scroll
@@ -173,8 +173,8 @@ export function initS01({ art, parrot, onDone }) {
     await wait(450);
 
     // 2. lid: lifted straight up (it grows a little as it comes towards us and
-    //    its shadow spreads and softens), held for a beat, then carried off the
-    //    top-right of the screen at a slight angle, fully visible the whole way.
+    //    its shadow spreads and softens), held for a beat, then carried straight
+    //    up and off the top of the screen, fully visible the whole way.
     const H = art.offsetHeight;
     // make sure the tilted view is decoded, so the swap never shows an empty frame
     await Promise.all([...lid.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
@@ -188,8 +188,8 @@ export function initS01({ art, parrot, onDone }) {
       .fromTo(shadow, { opacity: 0.3, scale: 1, y: 0, filter: 'blur(5px)' }, { opacity: 0.5, scale: 1.1, y: H * 0.025, filter: 'blur(16px)', duration: 0.75, ease: 'power2.out' }, 0)
       .to({}, { duration: 0.3 }) // a beat in the air
       .addLabel('away')
-      .to(lid, { x: W * 1.15, y: -H * 1.05, rotation: 9, duration: 0.95, ease: 'power2.in' }, 'away')
-      .to(shadow, { opacity: 0, x: W * 0.15, duration: 0.45, ease: 'power1.in' }, 'away');
+      .to(lid, { y: -H * 1.15, duration: 0.9, ease: 'power2.in' }, 'away')
+      .to(shadow, { opacity: 0, duration: 0.4, ease: 'power1.in' }, 'away');
     lid.style.visibility = 'hidden';
     shadow.remove();
 

@@ -30,7 +30,8 @@
     "wedding_title": "Shubh Vivah",
     "baraat_title": "The baraat",
     "baraat_hint": "Tap a player",
-    "pheras_title": "Saat pheras",
+    "pheras_title": "Saat Pheras",
+    "excited_button": "Are you excited?",
     "pheras_hint": "Drag the scarf to tie the knot",
     "countdown_title": "Counting down to",
     "countdown_after": "Thank you for celebrating with us",
@@ -96,16 +97,16 @@
   ],
   "story": [
     {
-      "caption": "TODO: Story moment 1 caption"
+      "caption": "Where it began, over chai"
     },
     {
-      "caption": "TODO: Story moment 2 caption"
+      "caption": "Our first trip, by the sea"
     },
     {
-      "caption": "TODO: Story moment 3 caption"
+      "caption": "Two families, one table"
     },
     {
-      "caption": "TODO: Story moment 4 caption"
+      "caption": "The question, and a yes · 2022"
     }
   ],
   "families": {

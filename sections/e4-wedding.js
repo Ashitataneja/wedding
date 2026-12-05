@@ -20,17 +20,19 @@ const GROOM_TO = { x: 80, feet: 90, scale: 1.08 };
 const ROUNDS = 7;
 
 export function initE4({ arts, parrot, ev, card }) {
-  // the three scenes join directly (no cream in between): each one tucks under
-  // the next, with a toran over the seam
+  // the gate keeps its road (room below the groom); the baraat gets a short
+  // cream band for its title, with a toran over each seam
   arts[0].classList.add('e4-gate');
   arts[1].classList.add('e4-baraat');
-  [[arts[1], 4], [arts[2], 0]].forEach(([a, at]) => {
-    const t = el('img', 'toran', a, { src: src('S00_toran'), alt: '', 'aria-hidden': 'true', loading: 'lazy' });
-    t.style.top = at + '%';
-  });
+  const head = el('div', 'sec-head e4-baraat-head', arts[1].parentNode);
+  arts[1].parentNode.insertBefore(head, arts[1]);
+  el('img', 'toran', head, { src: src('S00_toran'), alt: '', 'aria-hidden': 'true', loading: 'lazy' });
+  el('h2', 'heading e4-baraat-title', head, { text: content.copy.baraat_title });
+  el('p', 'note e4-baraat-hint', head, { text: content.copy.baraat_hint });
+  el('img', 'toran', arts[2], { src: src('S00_toran'), alt: '', 'aria-hidden': 'true', loading: 'lazy' });
   car(arts[0], parrot, ev);
   baraat(arts[1], parrot);
-  pheras(arts[2], card);
+  pheras(arts[2]);
 }
 
 /* ------------------------------------------------------------------ car -- */
@@ -212,8 +214,6 @@ function dust(art, rig, speed) {
 function baraat(art, parrot) {
   const c = content.copy;
   layer(art, 'E4_bg_baraat', { l: 0, t: 0, w: 100, alt: '' });
-  el('h2', 'heading e4-baraat-title', art, { text: c.baraat_title });
-  el('p', 'note e4-baraat-hint', art, { text: c.baraat_hint });
 
   const troupe = el('div', 'layer troupe', art);
   Object.assign(troupe.style, { left: 0, top: 0, width: '100%', height: '100%' });
@@ -265,20 +265,31 @@ function blast(art, player, bell) {
 }
 
 /* --------------------------------------------------------------- pheras -- */
-function pheras(art, ticket) {
+function pheras(art) {
   const c = content.copy;
   art.classList.add('cream');
   el('h2', 'heading e4-pheras-title', art, { text: c.pheras_title });
   layer(art, 'E4_bg_mandap', { l: 0, t: 6, w: 100, alt: 'A wedding mandap with marigold pillars' });
 
+  // the fire: the brass kund and its logs stay still; only the flames above
+  // them change shape (the three flame drawings, crossfaded) and sway
   const fire = frames(art, ['E4_agni_1', 'E4_agni_2', 'E4_agni_3'], { cx: 50, t: 70, w: 18, alt: 'The sacred fire' });
   fire.style.zIndex = 5;
+  const FIRE_CUT = 55; // % from the top where the flames meet the kund
+  const flames = [...fire.children];
+  flames.forEach((f) => (f.style.clipPath = `inset(0 0 ${100 - FIRE_CUT}% 0)`));
+  const kund = flames[0].cloneNode();
+  kund.removeAttribute('alt');
+  kund.classList.remove('off');
+  kund.style.clipPath = `inset(${FIRE_CUT}% 0 0 0)`;
+  kund.style.zIndex = 3;
+  fire.appendChild(kund);
   if (!reduced) {
     let i = 0;
     const lick = () => {
-      fire.fade((i = (i + 1 + Math.floor(Math.random() * 2)) % 3), rand(0.08, 0.14));
-      gsap.to(fire, { scaleY: rand(0.97, 1.04), duration: rand(0.12, 0.2), transformOrigin: '50% 100%' });
-      gsap.delayedCall(rand(0.12, 0.22), lick);
+      fire.fade((i = (i + 1 + Math.floor(Math.random() * 2)) % 3), rand(0.18, 0.3));
+      gsap.to(flames, { scaleY: rand(0.95, 1.05), skewX: rand(-2.5, 2.5), duration: rand(0.25, 0.4), ease: 'sine.inOut', transformOrigin: `50% ${FIRE_CUT}%` });
+      gsap.delayedCall(rand(0.25, 0.4), lick);
     };
     lick();
   }
@@ -286,14 +297,9 @@ function pheras(art, ticket) {
   const walker = frames(art, ['E4_pheras_walk_1', 'E4_pheras_walk_2', 'E4_pheras_back'], { l: 0, t: 0, w: 34, alt: 'The couple walking around the fire' });
   gsap.set(walker, { xPercent: -50, yPercent: -100 });
 
-  // progress: a thin line along seven small diyas at the bottom, filling up
-  // as the couple walks; each diya lights when its phera is complete
-  const track = el('div', 'phera-track', art, { 'aria-hidden': 'true' });
-  const fill = el('div', 'phera-fill', track);
-  gsap.set(fill, { scaleX: 0, transformOrigin: '0% 50%' });
+  // progress: seven small diyas at the bottom; one lights as each phera is completed
   const diyas = Array.from({ length: ROUNDS }, (_, i) => frames(art, ['S02_diya_off', 'S02_diya_on', 'S02_diya_flicker'], { cx: 23 + i * 9, t: 95, w: 6, alt: '' }));
-  // the wedding ticket appears once the seventh phera is done
-  if (ticket) gsap.set(ticket.wrap, { autoAlpha: 0 });
+
   const knot = frames(art, ['E4_gathbandhan_loose', 'E4_gathbandhan_tied'], { cx: 50, cy: 90.5, w: 40, alt: 'The gathbandhan scarf' });
   const handle = el('button', 'knot-handle', art, { type: 'button', 'aria-label': 'Drag the scarf end to the other end to tie the knot' });
   handle.setAttribute('data-allow-touch', '');
@@ -356,7 +362,7 @@ function pheras(art, ticket) {
   };
   showCard(c.pheras_before, c.pheras_before_line);
 
-  const C = { x: 50, y: 81, rx: 28, ry: 5.5 };
+  const C = { x: 50, y: 82.5, rx: 17, ry: 3.5 }; // the couple's path stays between the mandap pillars
   let lit = 0;
   let side = null;
   let complete = false;
@@ -380,7 +386,6 @@ function pheras(art, ticket) {
       const fr = Math.floor(steps) % 2;
       if (fr !== walker.current) walker.show(fr);
     }
-    gsap.set(fill, { scaleX: p });
     const done = Math.min(ROUNDS, Math.floor(p * ROUNDS + 0.001));
     while (lit < done) lightDiya(diyas[lit++]);
     if (p >= 0.999) {
@@ -390,10 +395,7 @@ function pheras(art, ticket) {
         complete = true;
         petalsFrom(card, { count: 40, power: 1 });
         sound.play('chime');
-        if (ticket) {
-          gsap.to([track, ...diyas, knot], { autoAlpha: 0, duration: 0.5, delay: 1.2 });
-          gsap.fromTo(ticket.wrap, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.6, delay: 1.3, ease: 'power2.out' });
-        }
+
       }
     } else if (tied) {
       const n = Math.min(ROUNDS - 1, Math.floor(p * ROUNDS));

@@ -160,8 +160,10 @@ function buildRest() {
     if (ev.id === 'wedding') {
       arts.push(el('div', 'art', section), el('div', 'art art-pheras', section));
     }
-    // the ticket sits over the bottom of the event's last scene
-    const card = detailsCard(arts[arts.length - 1], ev, { theme: THEMES[ev.id] });
+    // the ticket sits in its own cream band under the event's scene, so it never
+    // covers anything you can tap
+    const band = el('div', 'band band-ticket', section);
+    const card = detailsCard(band, ev, { theme: THEMES[ev.id] });
     build({ art, arts, parrot, card, ev });
     navItems.push([ev.name, section]);
   });

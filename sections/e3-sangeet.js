@@ -1,6 +1,6 @@
 // E3 Sangeet: curtains part with the scroll, lights come on bulb by bulb, the cassette plays.
 import { layer, frames, el } from '../src/core/assets.js';
-import { gsap, reduced } from '../src/core/motion.js';
+import { gsap, ScrollTrigger, reduced } from '../src/core/motion.js';
 import { sound } from '../src/core/sound.js';
 import { content } from '../src/core/guest.js';
 
@@ -88,10 +88,26 @@ export function initE3({ art, parrot }) {
       spins.forEach((s) => gsap.to(s, { timeScale: 0, duration: 0.8, ease: 'power2.out', onComplete: () => s.pause() }));
       if (dance) dance.kill();
       gsap.to(dancers, { y: 0, duration: 0.3 });
-      dancers.fade(0, 0.2);
     }
   });
   sound.listeners.add((on) => !on && playing && cassette.click());
+
+  // without the music, the couple dances along as you scroll past: one step
+  // per stretch of scrolling, with a little bounce on each beat
+  if (!reduced) {
+    ScrollTrigger.create({
+      trigger: art,
+      start: 'top bottom',
+      end: 'bottom top',
+      onUpdate: (st) => {
+        if (playing) return;
+        const s = st.progress * 22;
+        const fr = Math.floor(s) % 3;
+        if (fr !== dancers.current) dancers.show(fr);
+        gsap.set(dancers, { y: -Math.abs(Math.sin(s * Math.PI)) * art.offsetHeight * 0.008 });
+      },
+    });
+  }
 
   return { title };
 }

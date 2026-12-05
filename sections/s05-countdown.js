@@ -1,10 +1,10 @@
 // S05 Countdown: days, hours and minutes to the guest's next event. Tap the sun or moon to swap them along their arc.
 import { layer, el } from '../src/core/assets.js';
 import { gsap, reduced } from '../src/core/motion.js';
-import { content, nextEvent, formatDate, eventStart } from '../src/core/guest.js';
+import { content, nextEvent, guestEvents, formatDate, eventStart } from '../src/core/guest.js';
 import { sound } from '../src/core/sound.js';
 
-const ARC = { cx: 50, cy: 34, rx: 40, ry: 19 }; // in % of the art box
+const ARC = { cx: 50, cy: 30, rx: 40, ry: 12 }; // in % of the art box
 const PANELS = [19, 50, 81]; // centres of the three cream panels, % of frame width
 
 export function initS05({ art, parrot }) {
@@ -12,7 +12,9 @@ export function initS05({ art, parrot }) {
   layer(art, 'S05_bg', { l: 0, t: 0, w: 100, alt: '' });
   const sky = el('div', 'sky-warm', art, { 'aria-hidden': 'true' });
 
-  const ev = nextEvent();
+  // count down to the wedding day itself (the main day); a guest who is not
+  // invited to it, or a visit after it, gets their next event instead
+  const ev = guestEvents().find((e) => e.id === 'wedding' && eventStart(e) > Date.now()) || nextEvent();
   el('h2', 'heading outlined s05-title', art, { text: c.countdown_title });
   const sub = el('p', 'note outlined s05-sub', art, { text: ev ? `${ev.name} · ${formatDate(ev)}` : c.countdown_after });
 
@@ -43,7 +45,7 @@ export function initS05({ art, parrot }) {
   new ResizeObserver(() => !busy && (place(bodies.sun, up === 'sun' ? 0.5 : 0), place(bodies.moon, up === 'moon' ? 0.5 : 0))).observe(art);
 
   // the frame with three live numbers
-  const frame = layer(art, 'S05_frame', { cx: 50, cy: 66, w: 86, alt: '' });
+  const frame = layer(art, 'S05_frame', { cx: 50, cy: 58, w: 86, alt: '' });
   const units = [
     ['days', c.days],
     ['hours', c.hours],

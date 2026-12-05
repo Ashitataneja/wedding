@@ -182,7 +182,7 @@ export function initS02({ art, parrot, onOpen }) {
         .to(tied, { scaleX: 0.45, scaleY: 0.8, duration: 0.22, ease: 'power2.in' })
         // ...and the loose ribbon is left hanging from its bead, swinging
         .call(() => ribbon.fade(1, 0.12))
-        .add(() => swing(loose, { amp: 14, freq: 1.3, damp: 2.4, origin: '6% 6%' }))
+        .add(() => swing(loose, { amp: 14, freq: 1.3, damp: 2.4, origin: '7% 5.5%' })) // pivots on its bead, where the bow was
         .to({}, { duration: 0.75 })
         // then it slips off the rod and falls lengthwise, fluttering, slowed by the air
         .add(() => {

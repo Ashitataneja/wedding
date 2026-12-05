@@ -19,7 +19,12 @@ These values in `content.json` still start with `TODO`. The site hides each one,
 | `events[wedding].venue` | Wedding venue name | Wedding ticket |
 | `events[wedding].address` | Wedding venue address | Wedding ticket |
 | `events[wedding].dress` | Traditional Indian | Wedding ticket |
-| `story[0].caption` … `story[3].caption` | Story moment 1–4 caption | Backs of the four stamps |
 | `families.bride` | Bride's family names | Blessings: bride's family |
 | `families.groom` | Groom's family names | Blessings: groom's family |
 | `events[*].map` (4 links) | `https://maps.google.com/?q=TODO` | The Directions button on each ticket |
+
+## Draft text to check
+
+These are shown on the site now, but they are drafts. Replace them with your own words.
+
+- `story[0].caption` … `story[3].caption`: the backs of the four stamps (for example "Where it began, over chai").

@@ -15,13 +15,13 @@ npm run build    # static site in dist/
 | S01 Box | `sections/s01-box.js` | Tap the seal. The lid lifts off, marigolds drop into a ring, and the view zooms into the box onto the scroll. |
 | S02 Scroll | `sections/s02-scroll.js` | Untie the ribbon, then pull the tassel down to unroll the invite. |
 | S03 Jharokha | `sections/s03-jharokha.js` | Scrolling opens the shutters. Tap the couple for petals. |
-| S04 Our story | `sections/s04-story.js` | Stamps land as you scroll. Tap one to flip it. |
+| S04 Our story | `sections/s04-story.js` | Stamps land as you scroll. Tap one to flip it and read its caption. |
 | E1 Haldi | `sections/e1-haldi.js` | Tap the bowl: the splash fills the screen, then gathers into the details card. |
 | E2 Mehendi | `sections/e2-mehendi.js` | Paint the henna with a finger, then find "P & P" in the palm. |
-| E3 Sangeet | `sections/e3-sangeet.js` | Curtains part with the scroll. The cassette plays music and the couple dances. |
+| E3 Sangeet | `sections/e3-sangeet.js` | Curtains part with the scroll and the couple dances as you scroll. The cassette plays music. |
 | E4 Wedding | `sections/e4-wedding.js` | The page holds while the car arrives and the gates open (Skip to jump ahead), the band marches with the scroll, then tie the knot for the seven pheras. |
-| S05 Countdown | `sections/s05-countdown.js` | Live days, hours and minutes to the guest's next event. Tap the sun or moon. |
-| S06 Blessings | `sections/s06-blessings.js` | Families, diyas that light as you arrive, and elephants that trumpet. |
+| S05 Countdown | `sections/s05-countdown.js` | Live days, hours and minutes to the wedding (or, for guests not invited to it, their next event). Tap the sun or moon. |
+| S06 Blessings | `sections/s06-blessings.js` | Families, diyas that light as you arrive, elephants that trumpet, and an "Are you excited?" button that fills the screen with emojis. |
 
 Shared helpers are in `src/core/`: image layers, natural motion (`nature.js`: petals, swings, diyas, falling), the parrot guide, sound, the scroll lock, the details card and guest filtering.
 

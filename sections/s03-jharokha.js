@@ -1,6 +1,6 @@
 // S03 Couple in the jharokha: scroll opens the shutters on the couple.
 import { layer, frames, el, src } from '../src/core/assets.js';
-import { gsap, ScrollTrigger, reduced, rand } from '../src/core/motion.js';
+import { gsap, ScrollTrigger, reduced } from '../src/core/motion.js';
 import { content } from '../src/core/guest.js';
 import { petalsFrom, sway } from '../src/core/nature.js';
 import { sound } from '../src/core/sound.js';
@@ -20,12 +20,6 @@ export function initS03({ art, parrot }) {
   const openL = layer(art, 'S03_shutter_left_open', { l: 24.5 - OPEN_W, t: 33, w: OPEN_W, h: 36, alt: '' });
   const openR = layer(art, 'S03_shutter_right_open', { l: 75.8, t: 33, w: OPEN_W, h: 36, alt: '' });
 
-  // parrots on the ledge (left faces in, right is mirrored)
-  const birds = [
-    frames(art, ['S00_parrot_sit', 'S00_parrot_look'], { l: 9, t: 55.5, w: 11, alt: 'A parrot on the ledge' }),
-    frames(art, ['S00_parrot_sit', 'S00_parrot_look'], { l: 80, t: 55.5, w: 11, alt: 'A parrot on the ledge', cls: 'mirror' }),
-  ];
-
   const bushL = layer(art, 'S03_bush', { l: -3, t: 76, w: 27, alt: '' });
   const bushR = layer(art, 'S03_bush', { l: 76, t: 77, w: 27, alt: '', cls: 'mirror' });
   sway(bushL.firstChild, { amp: 2, period: 3.6, origin: '50% 100%' });
@@ -42,12 +36,6 @@ export function initS03({ art, parrot }) {
 
 
   // --- shutters, linked to scroll ------------------------------------------
-  let turned = false;
-  const turnHeads = (on) => {
-    if (on === turned) return;
-    turned = on;
-    birds.forEach((b, i) => gsap.delayedCall(i * 0.25 + rand(0, 0.2), () => b.fade(on ? 1 : 0, 0.15)));
-  };
   const turning = [shutL.firstChild, shutR.firstChild];
   gsap.set(turning, { transformPerspective: 700 });
   gsap.set(shutL.firstChild, { transformOrigin: '0% 50%' });
@@ -60,7 +48,6 @@ export function initS03({ art, parrot }) {
       start: 'top 60%',
       end: 'center 35%',
       scrub: reduced ? true : 1.2,
-      onUpdate: (st) => turnHeads(st.progress > 0.85),
     },
   });
   if (reduced) {

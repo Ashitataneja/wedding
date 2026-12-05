@@ -313,7 +313,7 @@ html.kbd button:focus-visible, html.kbd a:focus-visible { outline: 3px solid #ff
 /* event sections: cream band on top and bottom */
 .event { background: var(--cream); }
 .band { position: relative; background: var(--cream); }
-.band-top { height: calc(var(--cw) * 0.14); }
+.band-top { height: calc(var(--cw) * 0.12); }
 .band-card { padding: calc(var(--cw) * 0.1) 9% calc(var(--cw) * 0.16); }
 .e-title { left: 20%; right: 20%; top: 4%; }
 .e-title .note { font-size: calc(var(--cw) * 0.034); }
@@ -369,7 +369,7 @@ html.kbd button:focus-visible, html.kbd a:focus-visible { outline: 3px solid #ff
 .troupe { will-change: transform; }
 .art.cream, .art-pheras { background: var(--cream); }
 .e4-pheras-title { top: 6.5%; }
-.e4-knot-hint { position: absolute; left: 8%; right: 8%; top: 96.5%; color: var(--indigo); font-weight: 600; }
+.e4-knot-hint { position: absolute; left: 8%; right: 8%; top: 100.5%; color: var(--indigo); font-weight: 600; }
 .knot-handle {
   position: absolute;
   width: 48px; height: 48px;
@@ -413,8 +413,8 @@ html.kbd button:focus-visible, html.kbd a:focus-visible { outline: 3px solid #ff
 
 /* S05 */
 .sky-warm { position: absolute; inset: 0; background: linear-gradient(#f9a24b, rgba(244, 31, 140, 0.35) 60%, rgba(244, 31, 140, 0)); mix-blend-mode: soft-light; pointer-events: none; }
-.s05-title { top: 37%; font-size: calc(var(--cw) * 0.07); color: var(--cream); }
-.s05-sub { position: absolute; left: 6%; right: 6%; top: 44%; font-size: calc(var(--cw) * 0.05); }
+.s05-title { top: 29%; font-size: calc(var(--cw) * 0.07); color: var(--cream); }
+.s05-sub { position: absolute; left: 6%; right: 6%; top: 36%; font-size: calc(var(--cw) * 0.05); }
 .sky-body { z-index: 4; }
 .count-cell {
   position: absolute; top: 18%; bottom: 18%; width: 26%;
@@ -573,7 +573,7 @@ html.kbd button:focus-visible, html.kbd a:focus-visible { outline: 3px solid #ff
 .phera-card { left: 23%; right: 23%; top: 27%; padding-top: calc(var(--cw) * 0.02); padding-bottom: calc(var(--cw) * 0.025); }
 .phera-num { margin: 0; font: 400 calc(var(--cw) * 0.055) / 1.1 var(--heading); color: var(--rani); }
 .phera-text { margin: 0.25em 0 0; font: italic 500 calc(var(--cw) * 0.04) / 1.2 var(--serif); color: var(--indigo); }
-.count-secs { position: absolute; left: 10%; right: 10%; top: 84%; font-size: calc(var(--cw) * 0.045); }
+.count-secs { position: absolute; left: 10%; right: 10%; top: 75.5%; font-size: calc(var(--cw) * 0.045); }
 .sec-num { display: inline-block; min-width: 1.3em; font-variant-numeric: tabular-nums; }
 .flame-glow {
   position: absolute;
@@ -608,9 +608,7 @@ html.kbd button:focus-visible, html.kbd a:focus-visible { outline: 3px solid #ff
 
 /* event ticket: compact, cream, scalloped top and bottom, over the scene */
 .ticket-wrap {
-  position: absolute;
-  left: 5%; right: 5%; bottom: 8%;
-  z-index: 18;
+  position: relative;
   filter: drop-shadow(0 0 1.5px rgba(224, 165, 38, 1)) drop-shadow(0 6px 10px rgba(30, 20, 80, 0.35));
   max-height: 40svh;
 }
@@ -628,11 +626,6 @@ html.kbd button:focus-visible, html.kbd a:focus-visible { outline: 3px solid #ff
   transition: background-color 0.6s ease;
   font-size: calc(var(--cw) * 0.036);
   line-height: 1.25;
-}
-.ticket::before { /* a thin dashed rule inside the scallops */
-  content: ''; position: absolute; inset: calc(var(--s) * 1.3) 6px;
-  border: 1.5px dashed rgba(224, 165, 38, 0.9); border-left: 0; border-right: 0;
-  pointer-events: none;
 }
 .ticket.lit { background: #ffe680; }
 .ticket p { margin: 0; }
@@ -654,11 +647,57 @@ html.kbd button:focus-visible, html.kbd a:focus-visible { outline: 3px solid #ff
 .ticket-l3 { font-style: italic; font-family: var(--serif); font-size: calc(var(--cw) * 0.04); }
 .car-skip { top: auto; bottom: 4%; left: auto; right: 6%; transform: none; z-index: 20; }
 /* E4: the gate, baraat and pheras scenes overlap so their artwork joins directly */
-.art.e4-gate { margin-bottom: calc(var(--cw) * -0.165); }
 .art.e4-baraat { margin-bottom: calc(var(--cw) * -0.17); }
-.phera-track { position: absolute; left: 23%; right: 23%; top: 97.6%; height: 3px; border-radius: 2px; background: rgba(224, 165, 38, 0.35); z-index: 3; }
 .phera-fill { position: absolute; inset: 0; border-radius: 2px; background: linear-gradient(90deg, #f6b21a, #e8197d); }
 .parrot .layer > img.fly-frame, .parrot .layer > .ph.fly-frame { inset: auto; left: -40%; top: 16%; width: 180%; height: auto; aspect-ratio: 400 / 339; }
 /* countdown labels: tighter and smaller so "MINUTES" fits its panel even at 360px */
 .count-label { font-size: calc(var(--cw) * 0.03); letter-spacing: 0.08em; white-space: nowrap; }
 .ele-inner > .off { visibility: hidden; }
+/* the untied ribbon at its own shape, its bead exactly where the bow's bead was */
+.ribbon.layer > img:nth-child(2) { inset: auto; left: 44.2%; top: 36.3%; width: 82.5%; height: 121.2%; }
+
+/* S04: "Our story" in its own band above the envelope */
+.s04-head {
+  position: relative;
+  z-index: 2;
+  padding: calc(var(--cw) * 0.12) 6% calc(var(--cw) * 0.035);
+  margin-bottom: calc(var(--cw) * -0.1); /* covers the cream strip at the top of the artwork */
+  background: #3b12a3 center top / 100% auto repeat-y;
+  text-align: center;
+}
+.s04-head .s04-title, .s04-head .s04-hint { position: static; left: auto; right: auto; top: auto; margin: 0; }
+.s04-head .s04-hint { margin-top: calc(var(--cw) * 0.015); }
+
+/* the cream band under each event scene that holds its ticket */
+.band-ticket { padding: calc(var(--cw) * 0.05) 5% calc(var(--cw) * 0.16); }
+
+/* E4: the baraat's title band, between the gate and the procession */
+.e4-baraat-head {
+  position: relative;
+  z-index: 2;
+  padding: calc(var(--cw) * 0.12) 6% calc(var(--cw) * 0.03);
+  margin-bottom: calc(var(--cw) * -0.065); /* hides the road strip at the top of the artwork */
+  background: var(--cream);
+  text-align: center;
+}
+.e4-baraat-head .toran { top: 0; }
+.e4-baraat-head .e4-baraat-title { position: static; color: var(--indigo); text-shadow: none; margin: 0; }
+.e4-baraat-head .e4-baraat-hint { position: static; color: var(--indigo); text-shadow: none; margin: calc(var(--cw) * 0.01) 0 0; }
+
+/* S05: the empty sky above the moon and below the seconds is trimmed away */
+.sec.s05 > .art { margin: calc(var(--cw) * -0.1) 0 calc(var(--cw) * -0.14); clip-path: inset(calc(var(--cw) * 0.1) 0 calc(var(--cw) * 0.14) 0); }
+
+/* S06: "Are you excited?" and the emoji storm */
+.excited-btn {
+  position: absolute; left: 0; right: 0; top: 38%;
+  width: max-content; margin: 0 auto;
+  min-height: 48px; padding: 0 24px;
+  border: 2px solid #e0a526; border-radius: 26px;
+  background: var(--rani); color: #fff;
+  font: 700 calc(var(--cw) * 0.045) / 1 var(--body, inherit);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  z-index: 15;
+  white-space: nowrap;
+}
+.emoji-storm { position: fixed; inset: 0; z-index: 200; pointer-events: none; overflow: hidden; }
+.emoji-storm span { position: absolute; line-height: 1; will-change: transform; }

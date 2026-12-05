@@ -160,21 +160,38 @@ export function sway(target, { amp = 2, period = 3.2, origin = '50% 0%', x = 0, 
 /* ----------------------------------------------------------------- flame --
    Light a diya (frames: off, on, flicker). The two flame frames cross-fade
    at random 150-400 ms and a soft glow breathes behind them. */
+/**
+ * Light a diya (frames: off, on, flicker). The brass lamp stays perfectly
+ * still; only the flame above the wick moves, swaying and stretching softly
+ * like a real flame in still air, with an occasional quick flicker.
+ */
+const FLAME_CUT = 40; // % from the top of the diya image where the flame meets the wick
 export function lightDiya(diya) {
-  const [, on, flick] = diya.children;
+  const on = diya.children[1];
   diya.show(1);
   const glow = el('div', 'glow', diya);
-  if (reduced) return;
+  // the lamp (from the wick down) never moves...
+  on.style.clipPath = `inset(${FLAME_CUT}% 0 0 0)`;
+  // ...and the flame is the same image above the wick, moved on its own
+  const flame = on.cloneNode();
+  flame.removeAttribute('alt');
+  flame.classList.remove('off');
+  flame.classList.add('diya-flame');
+  flame.style.clipPath = `inset(0 0 ${100 - FLAME_CUT}% 0)`;
+  diya.appendChild(flame);
+  if (reduced) return on;
   gsap.fromTo(glow, { opacity: 0, scale: 0.4 }, { opacity: 0.9, scale: 1, duration: 0.6, ease: 'power2.out' });
-  gsap.fromTo(diya, { scale: 1.06 }, { scale: 1, duration: 0.8, ease: 'elastic.out(1, 0.5)' });
-  flick.classList.remove('off');
-  gsap.set(flick, { opacity: 0 });
-  const step = () => {
-    gsap.to(flick, { opacity: Math.random() < 0.5 ? 1 : 0, duration: rand(0.08, 0.16), ease: 'sine.inOut' });
-    gsap.to(glow, { opacity: rand(0.6, 1), scale: rand(0.92, 1.08), duration: rand(0.15, 0.4), ease: 'sine.inOut' });
-    gsap.delayedCall(rand(0.15, 0.4), step);
+  gsap.fromTo(flame, { scaleY: 0.2, scaleX: 0.6 }, { scaleY: 1, scaleX: 1, duration: 0.5, ease: 'power2.out', transformOrigin: `70% ${FLAME_CUT}%` });
+  const seed = rand(0, 100);
+  const tick = () => {
+    const t = performance.now() / 1000 + seed;
+    // three slow sines make a calm, never-repeating sway; a rare quick dip is the flicker
+    const sway = Math.sin(t * 1.7) * 0.6 + Math.sin(t * 2.9 + 1.3) * 0.3 + Math.sin(t * 6.1) * 0.1;
+    const dip = Math.max(0, Math.sin(t * 0.9 + seed)) > 0.985 ? 0.08 : 0;
+    gsap.set(flame, { skewX: sway * 4, scaleY: 1 + Math.sin(t * 2.3) * 0.05 - dip, scaleX: 1 - Math.sin(t * 2.3) * 0.025, transformOrigin: `70% ${FLAME_CUT}%` });
+    gsap.set(glow, { opacity: 0.8 + Math.sin(t * 2.3) * 0.12 - dip, scale: 1 + Math.sin(t * 1.7) * 0.04 });
   };
-  step();
+  gsap.delayedCall(0.5, () => gsap.ticker.add(tick));
   return on;
 }
 

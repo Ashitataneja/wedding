@@ -13,8 +13,12 @@ const SPOTS = [
 export function initS04({ art, parrot }) {
   const c = content.copy;
   layer(art, 'S04_bg', { l: 0, t: 0, w: 100, alt: '' });
-  el('h2', 'heading outlined s04-title', art, { text: c.story_title });
-  el('p', 'note outlined s04-hint', art, { text: c.story_hint });
+  // title and hint in their own band above the envelope, so nothing overlaps it
+  const head = el('div', 'sec-head s04-head', art.parentNode);
+  art.parentNode.insertBefore(head, art);
+  head.style.backgroundImage = `url(${src('S04_pattern')})`;
+  el('h2', 'heading outlined s04-title', head, { text: c.story_title });
+  el('p', 'note outlined s04-hint', head, { text: c.story_hint });
 
   // dotted line, drawn through a mask so the dots appear to be "written"
   const NS = 'http://www.w3.org/2000/svg';

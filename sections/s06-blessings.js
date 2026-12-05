@@ -29,6 +29,14 @@ export function initS06({ art, parrot }) {
   el('p', 'fam-close', panel, { text: c.blessings_line });
   el('p', 'fam-tag', panel, { text: content.couple.hashtag });
 
+  // the last thing on the page: one tap fills the whole screen with emojis
+  const excited = el('button', 'excited-btn tappable', art, { type: 'button', text: c.excited_button });
+  excited.addEventListener('click', () => {
+    sound.play('chime', { rate: 1.2 });
+    emojiStorm();
+    if (!reduced) gsap.fromTo(excited, { scale: 0.92 }, { scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.4)' });
+  });
+
   // elephants face each other, each one rears up and trumpets when tapped
   const eles = [
     frames(art, ['S06_elephant', 'S06_elephant_trunk_up'], { l: 2, t: 50.5, w: 33, button: true, label: 'Tap the elephant', cls: 'tappable' }),
@@ -100,4 +108,40 @@ export function initS06({ art, parrot }) {
     { threshold: 0.9 }
   );
   io.observe(toran);
+}
+
+const EMOJIS = ['🎉', '🥳', '💃', '🕺', '❤️', '💖', '😍', '✨', '🌸', '🌼', '💐', '🪔', '🎊', '🙌', '🎶', '💍', '🥰', '🌺'];
+/** Covers the screen with tiny emojis, piled on top of each other, then clears them away. */
+function emojiStorm() {
+  const layer = document.createElement('div');
+  layer.className = 'emoji-storm';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(layer);
+  const W = innerWidth, H = innerHeight;
+  // enough to cover every bit of the screen at this size
+  const n = Math.min(900, Math.round((W * H) / 520));
+  const frag = document.createDocumentFragment();
+  const items = [];
+  for (let i = 0; i < n; i++) {
+    const e = document.createElement('span');
+    e.textContent = EMOJIS[(Math.random() * EMOJIS.length) | 0];
+    e.style.left = Math.random() * W - 12 + 'px';
+    e.style.top = Math.random() * H - 12 + 'px';
+    e.style.fontSize = rand(16, 32) + 'px';
+    frag.appendChild(e);
+    items.push(e);
+  }
+  layer.appendChild(frag);
+  if (reduced) {
+    gsap.set(items, { opacity: 1 });
+    return gsap.to(layer, { opacity: 0, delay: 1.6, duration: 0.5, onComplete: () => layer.remove() });
+  }
+  gsap.set(items, { scale: 0, rotation: () => rand(-40, 40) });
+  gsap
+    .timeline({ onComplete: () => layer.remove() })
+    // they pop in all over the screen, fast, until it is full
+    .to(items, { scale: 1, duration: 0.35, ease: 'back.out(3)', stagger: { each: 1.4 / n, from: 'random' } })
+    .to({}, { duration: 0.9 })
+    // then everything tumbles off the bottom
+    .to(items, { y: () => H + rand(40, 200), rotation: () => rand(-200, 200), duration: () => rand(0.9, 1.5), ease: 'power2.in', stagger: { each: 0.5 / n, from: 'random' } });
 }
