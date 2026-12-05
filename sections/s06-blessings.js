@@ -1,12 +1,12 @@
 // S06 Blessings: the families, diyas lighting one by one as you arrive, two elephants, and a last toran for the parrot.
-import { layer, frames, el, src } from '../src/core/assets.js';
-import { gsap, ScrollTrigger, reduced } from '../src/core/motion.js';
+import { layer, el, src } from '../src/core/assets.js';
+import { gsap, ScrollTrigger, reduced, rand } from '../src/core/motion.js';
 import { content } from '../src/core/guest.js';
 import { sound } from '../src/core/sound.js';
-import { lightDiya, petalsFrom, swing } from '../src/core/nature.js';
+import { petalsFrom, swing } from '../src/core/nature.js';
 
 const DIYAS = [9.5, 29.5, 50, 70.5, 90.5]; // centres of the five arches
-const DIYA_Y = 84.5;
+const DIYA_Y = 83; // centre of the baked diyas
 
 export function initS06({ art, parrot }) {
   const c = content.copy;
@@ -52,8 +52,17 @@ export function initS06({ art, parrot }) {
     });
   });
 
-  // diyas over the baked arches; they light left to right as the guest arrives
-  const diyas = DIYAS.map((x) => frames(art, ['S02_diya_off', 'S02_diya_on', 'S02_diya_flicker'], { cx: x, cy: DIYA_Y, w: 8.5, alt: '' }));
+  // the five diyas are part of the artwork; as the guest arrives each one's
+  // flame starts to glow and flicker, left to right
+  const glows = DIYAS.map((x) => {
+    const g = el('div', 'flame-glow', art, { 'aria-hidden': 'true' });
+    Object.assign(g.style, { left: x + '%', top: DIYA_Y + 1.5 + '%' });
+    gsap.set(g, { xPercent: -50, yPercent: -50, opacity: 0, scale: 0.4 });
+    return g;
+  });
+  const flicker = (g) => {
+    gsap.to(g, { opacity: rand(0.7, 1), scale: rand(0.9, 1.1), duration: rand(0.12, 0.35), ease: 'sine.inOut', onComplete: () => flicker(g) });
+  };
   let lit = 0;
   ScrollTrigger.create({
     trigger: art,
@@ -62,9 +71,9 @@ export function initS06({ art, parrot }) {
     onUpdate: (st) => {
       const n = Math.ceil(st.progress * DIYAS.length * 1.05);
       while (lit < Math.min(n, DIYAS.length)) {
-        const d = diyas[lit++];
-        lightDiya(d);
-        if (!reduced) gsap.fromTo(d, { scale: 0.9 }, { scale: 1, duration: 0.6, ease: 'back.out(3)' });
+        const g = glows[lit++];
+        if (reduced) gsap.set(g, { opacity: 0.9, scale: 1 });
+        else gsap.to(g, { opacity: 1, scale: 1, duration: 0.6, ease: 'power2.out', onComplete: () => flicker(g) });
       }
     },
   });

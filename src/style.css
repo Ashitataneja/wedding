@@ -98,7 +98,8 @@ button.layer::after {
   height: max(100%, 44px);
   transform: translate(-50%, -50%);
 }
-button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 8px; }
+button:focus { outline: none; }
+html.kbd button:focus-visible, html.kbd a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 8px; }
 
 /* missing artwork */
 .ph {
@@ -510,3 +511,73 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radi
 .outlined.heading::after, .e4-baraat-title::after, .s06-title::after { filter: drop-shadow(0 1px 1px rgba(30, 20, 80, 0.8)); }
 .card-title { font-family: var(--script); font-size: calc(var(--cw) * 0.11); line-height: 1; }
 .pp { font-family: var(--script); font-size: calc(var(--cw) * 0.06); }
+
+/* ---- round 3 fixes ---- */
+/* readable hint: a solid pill rather than outlined text over busy art */
+.hint.pill {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 80%;
+  padding: 0.35em 1.1em 0.4em;
+  border-radius: 999px;
+  background: rgba(30, 20, 80, 0.88);
+  color: var(--cream);
+  font: 600 calc(var(--cw) * 0.05) / 1.2 var(--body);
+  box-shadow: 0 0 0 2px var(--cream), 0 4px 14px rgba(30, 20, 80, 0.4);
+  animation: none;
+}
+/* an expanding ring on the seal: "tap here" */
+.tap-ring {
+  position: absolute;
+  left: 50%; top: 42%;
+  width: 70%; aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid var(--cream);
+  box-shadow: 0 0 0 2px rgba(30, 20, 80, 0.5);
+  transform: translate(-50%, -50%) scale(0.7);
+  opacity: 0;
+  pointer-events: none;
+  animation: tapring 1.8s ease-out infinite;
+}
+@keyframes tapring {
+  0% { transform: translate(-50%, -50%) scale(0.7); opacity: 0.95; }
+  80%, 100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+}
+.lid-shadow { position: absolute; background: rgba(20, 10, 40, 0.9); border-radius: 6%; filter: blur(5px); pointer-events: none; }
+.wax-crumb {
+  position: absolute; left: 0; top: 0;
+  width: calc(var(--cw) * 0.014); height: calc(var(--cw) * 0.01);
+  background: #e2531c; border-radius: 40% 60% 50% 45%;
+  z-index: 30; pointer-events: none;
+}
+.haldi-drop {
+  position: absolute; left: 0; top: 0;
+  margin: -0.5em 0 0 -0.5em;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: #f5b800;
+  box-shadow: inset -1px -2px 0 rgba(160, 90, 0, 0.35);
+  z-index: 31; pointer-events: none;
+}
+/* the initials hide in the henna: same brown, only a faint edge gives them away */
+.pp {
+  font: 400 calc(var(--cw) * 0.04) / 1 var(--script);
+  color: #6b2a0c;
+  text-shadow: 0 0 1px rgba(255, 236, 210, 0.9), 0 0 3px rgba(255, 236, 210, 0.5);
+  letter-spacing: 0.02em;
+}
+.art.clip { overflow: hidden; }
+.phera-card { left: 23%; right: 23%; top: 27%; padding-top: calc(var(--cw) * 0.02); padding-bottom: calc(var(--cw) * 0.025); }
+.phera-num { margin: 0; font: 400 calc(var(--cw) * 0.055) / 1.1 var(--heading); color: var(--rani); }
+.phera-text { margin: 0.25em 0 0; font: italic 500 calc(var(--cw) * 0.04) / 1.2 var(--serif); color: var(--indigo); }
+.count-secs { position: absolute; left: 10%; right: 10%; top: 84%; font-size: calc(var(--cw) * 0.045); }
+.sec-num { display: inline-block; min-width: 1.3em; font-variant-numeric: tabular-nums; }
+.flame-glow {
+  position: absolute;
+  width: 11%; aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 214, 90, 0.75), rgba(255, 160, 40, 0.35) 50%, rgba(255, 140, 0, 0));
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .tap-ring { animation: none; opacity: 0.8; } }

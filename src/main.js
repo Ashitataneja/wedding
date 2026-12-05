@@ -17,6 +17,10 @@ import { initE4 } from '../sections/e4-wedding.js';
 import { initS05 } from '../sections/s05-countdown.js';
 import { initS06 } from '../sections/s06-blessings.js';
 
+// show focus outlines only to keyboard users, never after a tap
+addEventListener('keydown', (e) => e.key === 'Tab' && document.documentElement.classList.add('kbd'));
+addEventListener('pointerdown', () => document.documentElement.classList.remove('kbd'));
+
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.scrollTo(0, 0);
 

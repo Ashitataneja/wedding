@@ -9,18 +9,16 @@ const BULBS = 6; // bulbs per string, left to right
 
 export function initE3({ art, parrot }) {
   const c = content.copy;
-  layer(art, 'E3_bg', { l: 0, t: 0, w: 100, alt: '' });
+  // the stage art has a cream border; it is drawn larger so that border sits outside the frame
+  layer(art, 'E3_bg', { l: -6, t: -6, w: 112, alt: '' });
+  art.classList.add('clip');
 
   const title = el('h2', 'heading outlined e3-title', art, { text: c.sangeet_title });
   const dancers = frames(art, ['E3_dance_1', 'E3_dance_2', 'E3_dance_3'], { cx: 50, t: 33, w: 74, alt: `${content.couple.bride} and ${content.couple.groom} dancing` });
 
-  // spotlight: a big soft-edged dark sheet with a round hole, moved with transforms only
-  const clip = el('div', 'spot-clip', art);
-  const spot = el('div', 'spot', clip);
-  gsap.set(spot, { xPercent: -50, yPercent: -50, x: art.offsetWidth * 0.5, y: art.offsetHeight * 0.42, opacity: 0 });
 
   const lightsOff = layer(art, 'E3_lights_off', { l: 6, t: 4, w: 88, alt: '' });
-  const lightsOn = layer(art, 'E3_lights_on', { l: 6, t: 4, w: 88, alt: '', cls: 'glowing' });
+  const lightsOn = layer(art, 'E3_lights_on', { l: 6, t: 4, w: 88, alt: '' });
   gsap.set(lightsOn, { clipPath: 'inset(0 100% 0 0)' });
 
   // curtains: closed panels slide out to the wings, the gathered "open" art takes over at the end
@@ -52,8 +50,7 @@ export function initE3({ art, parrot }) {
       .to(cr, { xPercent: 42, scaleX: 0.55, transformOrigin: '100% 50%', duration: 1, ease: 'power1.inOut' }, 0)
       .to([ol, or], { autoAlpha: 1, duration: 0.25 }, 0.75)
       .to([cl, cr], { autoAlpha: 0, duration: 0.25 }, 0.78)
-      .fromTo(dancers, { filter: 'brightness(0.55)' }, { filter: 'brightness(1)', duration: 0.6, ease: 'none' }, 0.4)
-      .to(spot, { opacity: 1, duration: 0.3 }, 0.9);
+      .fromTo(dancers, { autoAlpha: 0.75 }, { autoAlpha: 1, duration: 0.6, ease: 'none' }, 0.4);
     const bulbs = { n: 0 };
     tl.to(bulbs, {
       n: BULBS,
@@ -65,19 +62,6 @@ export function initE3({ art, parrot }) {
       },
     }, 0.35);
   }
-
-  // --- spotlight follows the finger (eases after it, like a stage operator) ---
-  const sx = gsap.quickTo(spot, 'x', { duration: 0.6, ease: 'power3.out' });
-  const sy = gsap.quickTo(spot, 'y', { duration: 0.6, ease: 'power3.out' });
-  art.addEventListener('pointermove', (e) => {
-    const r = art.getBoundingClientRect();
-    sx(e.clientX - r.left);
-    sy(Math.min(e.clientY - r.top, r.height * 0.8));
-  });
-  art.addEventListener('pointerleave', () => {
-    sx(art.offsetWidth * 0.5);
-    sy(art.offsetHeight * 0.42);
-  });
 
   // --- cassette: music, spinning reels, dancing --------------------------------
   let playing = false;
@@ -109,6 +93,5 @@ export function initE3({ art, parrot }) {
   });
   sound.listeners.add((on) => !on && playing && cassette.click());
 
-  parrot.guide(cassette, 1.0, -0.4);
   return { title };
 }

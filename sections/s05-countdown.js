@@ -58,6 +58,11 @@ export function initS05({ art, parrot }) {
   frame.setAttribute('role', 'timer');
   frame.setAttribute('aria-live', 'off');
 
+  const secs = el('p', 'note outlined count-secs', art, { 'aria-hidden': 'true' });
+  const secNum = el('span', 'sec-num', secs);
+  el('span', '', secs, { text: ` ${c.seconds}` });
+  secs.prepend(document.createTextNode(`${c.and} `));
+  if (!ev) secs.hidden = true;
   function tick() {
     if (!ev) return;
     let ms = Math.max(0, eventStart(ev) - Date.now());
@@ -66,6 +71,10 @@ export function initS05({ art, parrot }) {
     const h = Math.floor(ms / 36e5);
     ms -= h * 36e5;
     const m = Math.floor(ms / 6e4);
+    ms -= m * 6e4;
+    const sec = Math.floor(ms / 1000);
+    secNum.textContent = String(sec).padStart(2, '0');
+    if (!reduced) gsap.fromTo(secNum, { y: -3, opacity: 0.4 }, { y: 0, opacity: 1, duration: 0.35, ease: 'power2.out' });
     const vals = { days: d, hours: h, minutes: m };
     units.forEach((u) => {
       const v = vals[u.k];
@@ -109,6 +118,5 @@ export function initS05({ art, parrot }) {
   }
   bodies.sun.addEventListener('click', swap);
   bodies.moon.addEventListener('click', swap);
-  parrot.guide(frame, 0.93, 0.04);
   return { sub };
 }

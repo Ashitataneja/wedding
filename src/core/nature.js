@@ -110,13 +110,51 @@ export function swing(target, { amp = 20, freq = 1.5, damp = 2.2, origin = '50% 
   });
 }
 
-/** Slow idle sway, like a garland or a bush in a breeze. */
-export function sway(target, { amp = 2, period = 3.2, origin = '50% 0%', x = 0 } = {}) {
-  if (reduced) return null;
-  gsap.set(target, { transformOrigin: origin, rotation: -amp });
-  return gsap.to(target, {
-    rotation: amp, x, duration: period / 2 * rand(0.85, 1.15), ease: 'sine.inOut', yoyo: true, repeat: -1, delay: rand(0, 1),
-  });
+/* ---------------------------------------------------------------- breeze --
+   Idle movement for things hanging or growing in the open air (garlands,
+   bushes, curtains, a henna cone). Instead of a fixed back-and-forth it adds
+   three slow waves of different lengths, so the motion never repeats, plus
+   gusts that come and go. The bottom lags behind the top a little (skew),
+   like cloth or leaves catching up with the swing. */
+const breezers = [];
+let breezeOn = false;
+function breezeTick(time) {
+  for (const b of breezers) {
+    const t = time * b.speed + b.seed;
+    const gust = Math.max(0, Math.sin(t * 0.21) * Math.sin(t * 0.13 + 1.3)); // 0 most of the time, then a gust
+    const r = b.amp * (0.55 * Math.sin(t * 0.9) + 0.3 * Math.sin(t * 2.1 + 1.7) + 0.15 * Math.sin(t * 4.3 + 0.4) + 0.9 * gust * Math.sin(t * 3.1));
+    const v = r - b.last;
+    b.last = r;
+    b.set(r, v);
+  }
+}
+export function sway(target, { amp = 2, period = 3.2, origin = '50% 0%', x = 0, skew = true, hang = false } = {}) {
+  if (reduced || !target) return null;
+  gsap.set(target, { transformOrigin: origin });
+  const setR = gsap.quickSetter(target, 'rotation', 'deg');
+  const setS = gsap.quickSetter(target, 'skewX', 'deg');
+  const setX = x ? gsap.quickSetter(target, 'x', 'px') : null;
+  const b = {
+    amp,
+    speed: 3.2 / period,
+    seed: rand(0, 100),
+    last: 0,
+    set: (r, v) => {
+      // hanging things keep their tops fixed: only the lower part swings (shear)
+      if (hang) setS(-r * 1.3 + v * 5);
+      else {
+        setR(r);
+        if (skew) setS(-v * 6);
+      }
+      if (setX) setX((r / amp) * x);
+    },
+  };
+  breezers.push(b);
+  if (!breezeOn) {
+    breezeOn = true;
+    gsap.ticker.add(breezeTick);
+  }
+  return { kill: () => breezers.splice(breezers.indexOf(b), 1) };
 }
 
 /* ----------------------------------------------------------------- flame --

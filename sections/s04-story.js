@@ -42,9 +42,7 @@ export function initS04({ art, parrot }) {
     const back = el('div', 'face back', inner);
     el('img', '', back, { 'data-src': src('S04_stamp_back'), alt: '', draggable: 'false' });
     el('p', 'caption', back, { text: story.caption });
-    const mark = el('img', 'stamp-mark', b, { 'data-src': src('S03_postmark'), alt: '' });
     gsap.set(b, { rotation: rot, autoAlpha: 0 });
-    gsap.set(mark, { autoAlpha: 0 });
     let flipped = false;
     b.addEventListener('click', () => {
       flipped = !flipped;
@@ -56,7 +54,7 @@ export function initS04({ art, parrot }) {
         .to(inner, { rotationY: flipped ? 180 : 0, duration: 0.7, ease: 'power2.inOut' }, 0)
         .to(b, { scale: 1, duration: 0.35, ease: 'power2.in' }, 0.45);
     });
-    return { b, mark, rot };
+    return { b, rot };
   });
 
   // stamps land one by one as the guest scrolls; the line follows
@@ -64,9 +62,9 @@ export function initS04({ art, parrot }) {
   function land(i) {
     if (landed[i]) return;
     landed[i] = true;
-    const { b, mark, rot } = stamps[i];
+    const { b, rot } = stamps[i];
     if (reduced) {
-      gsap.to([b, mark], { autoAlpha: 1, duration: 0.3 });
+      gsap.to(b, { autoAlpha: 1, duration: 0.3 });
       return;
     }
     const H = art.offsetHeight;
@@ -76,10 +74,7 @@ export function initS04({ art, parrot }) {
       // paper drifts down, slides a touch as it lands, settles
       .fromTo(b, { autoAlpha: 0, y: -H * 0.18, x: dx, rotation: rot + rand(-25, 25), scale: 1.1 }, { autoAlpha: 1, y: 0, x: dx * 0.15, rotation: rot - 2, scale: 1, duration: 0.8, ease: 'power2.in' })
       .to(b, { x: 0, rotation: rot, duration: 0.45, ease: 'power3.out' })
-      .fromTo(mark, { autoAlpha: 0, scale: 1.8 }, { autoAlpha: 0.85, scale: 1, duration: 0.15, ease: 'power4.in' }, '-=0.15')
       .to(b, { y: 2, duration: 0.05, yoyo: true, repeat: 1 });
-    const p = parrot.pointOf(b, 0.85, 0.02);
-    parrot.flyTo(p.x, p.y, { look: i === 3 });
   }
 
   ScrollTrigger.create({

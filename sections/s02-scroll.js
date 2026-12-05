@@ -2,7 +2,7 @@
 import { layer, frames, el } from '../src/core/assets.js';
 import { gsap, Draggable, reduced, wait, rand } from '../src/core/motion.js';
 import { sound } from '../src/core/sound.js';
-import { lightDiya } from '../src/core/nature.js';
+import { lightDiya, swing } from '../src/core/nature.js';
 import { content, guestEvents, formatDate } from '../src/core/guest.js';
 
 const TOP_ROD_Y = 17; // centre of the fixed top rod, % of artwork height
@@ -61,7 +61,7 @@ export function initS02({ art, parrot, onOpen }) {
   });
   const diyas = [15, 85].map((cx) => frames(art, ['S02_diya_off', 'S02_diya_on', 'S02_diya_flicker'], { cx, cy: 88, w: 17, alt: 'A small brass diya' }));
 
-  const hint = el('p', 'hint outlined', art, { text: c.scroll_hint_ribbon });
+  const hint = el('p', 'hint pill', art, { text: c.scroll_hint_ribbon });
   hint.style.top = '4%';
   hint.style.visibility = 'hidden';
   const skip = el('button', 'skip', art.parentElement, { type: 'button', text: c.skip, 'aria-label': 'Skip opening the scroll' });
@@ -166,21 +166,47 @@ export function initS02({ art, parrot, onOpen }) {
   // --- ribbon --------------------------------------------------------------
   ribbon.addEventListener('click', () => {
     ribbon.disabled = true;
-    ribbon.fade(1, 0.2);
     const H = art.offsetHeight, W = art.offsetWidth;
-    const fall = reduced
-      ? gsap.to(ribbon, { autoAlpha: 0, duration: 0.3 })
-      : gsap
-          .timeline({ delay: 0.15 })
-          .to(ribbon, { y: H * 0.75, duration: 2, ease: 'power1.in' }, 0)
-          .to(ribbon, { keyframes: { x: [0, W * 0.08, -W * 0.06, W * 0.05, -W * 0.02], rotation: [0, 18, -14, 22, 8] }, duration: 2, ease: 'sine.inOut' }, 0)
-          .to(ribbon, { autoAlpha: 0, duration: 0.6 }, 1.4);
+    const [tied, loose] = ribbon.children;
+    let fall;
+    if (reduced) {
+      fall = gsap.to(ribbon, { autoAlpha: 0, duration: 0.3 });
+    } else {
+      // a tug on the tail, the bow's loops collapse into the knot...
+      fall = gsap
+        .timeline()
+        .to(tied, { scaleX: 1.06, scaleY: 0.94, duration: 0.1, ease: 'power2.out', transformOrigin: '50% 45%' })
+        .to(tied, { scaleX: 0.45, scaleY: 0.8, duration: 0.22, ease: 'power2.in' })
+        // ...and the loose ribbon is left hanging from its bead, swinging
+        .call(() => ribbon.fade(1, 0.12))
+        .add(() => swing(loose, { amp: 14, freq: 1.3, damp: 2.4, origin: '6% 6%' }))
+        .to({}, { duration: 0.75 })
+        // then it slips off the rod and falls lengthwise, fluttering, slowed by the air
+        .add(() => {
+          const p = { t: 0 };
+          gsap.to(p, {
+            t: 1.3,
+            duration: 1.3,
+            ease: 'none',
+            onUpdate: () => {
+              const t = p.t;
+              gsap.set(ribbon, {
+                y: H * 0.95 * Math.pow(t / 1.3, 1.6),
+                x: W * 0.035 * Math.sin(t * 3.6),
+                rotation: -6 * Math.min(1, t * 1.5) + 4 * Math.sin(t * 2.4),
+                skewX: 9 * Math.sin(t * 12) * Math.min(1, t * 2),
+                opacity: 1 - Math.max(0, (t - 0.9) / 0.4),
+              });
+            },
+          });
+        })
+        .to({}, { duration: 1.3 });
+    }
     fall.then(() => (ribbon.style.display = 'none'));
     hint.textContent = c.scroll_hint_drag;
     hint.style.top = '40%';
     hint.style.visibility = 'visible';
     enableDrag();
-    parrot.flyTo(...xy(parrot.pointOf(topRod, 0.9, 0.3)));
     if (!reduced) gsap.fromTo(tassel.firstChild, { y: 0 }, { y: 8, duration: 0.45, repeat: 5, yoyo: true, ease: 'sine.inOut', delay: 0.8 });
   });
 

@@ -6,7 +6,8 @@ import { content } from '../src/core/guest.js';
 import { petalsFrom, swing, sway } from '../src/core/nature.js';
 
 const HAND = { cx: 46, t: 31, w: 42 };
-const PALM = { x: 0.5, y: 0.54 }; // centre of the empty circle in the palm, as a fraction of the hand image
+const PALM = { x: 0.55, y: 0.51 }; // centre of the empty circle in the palm, as a fraction of the hand image
+const PP = { x: 0.56, y: 0.755 }; // where the initials hide: in the patterned band above the wrist
 const DONE_AT = 0.7;
 
 export function initE2({ art, parrot }) {
@@ -31,8 +32,8 @@ export function initE2({ art, parrot }) {
   const hand = layer(art, 'E2_hand_plain', { ...HAND, alt: 'An open hand waiting for mehendi' });
   const canvas = el('canvas', 'henna', hand, { 'aria-label': 'Draw on the hand to apply mehendi', role: 'img' });
   const pp = el('button', 'pp', hand, { type: 'button', text: 'P & P', 'aria-label': 'Hidden initials P and P. Tap to find them' });
-  pp.style.left = PALM.x * 100 + '%';
-  pp.style.top = PALM.y * 100 + '%';
+  pp.style.left = PP.x * 100 + '%';
+  pp.style.top = PP.y * 100 + '%';
   gsap.set(pp, { autoAlpha: 0 });
   const henna = new Image();
   henna.src = src('E2_hand_mehendi');
@@ -111,7 +112,7 @@ export function initE2({ art, parrot }) {
     let on = 0;
     for (const i of handCells) if (m[i] > 110) on++;
     revealed = on / handCells.length;
-    const pi = (Math.round(PALM.y * 96) * 48 + Math.round(PALM.x * 48)) * 4 + 3;
+    const pi = (Math.round(PP.y * 96) * 48 + Math.round(PP.x * 48)) * 4 + 3;
     gsap.to(pp, { autoAlpha: Math.min(1, m[pi] / 200), duration: 0.3 });
     if (revealed >= DONE_AT) complete();
   }
@@ -136,7 +137,6 @@ export function initE2({ art, parrot }) {
       },
     });
     gsap.to(pp, { autoAlpha: 1, duration: 0.6, delay: 0.6 });
-    gsap.fromTo(pp, { scale: 1 }, { scale: 1.15, duration: 0.6, yoyo: true, repeat: 3, delay: 1.2, ease: 'sine.inOut' });
   }
 
   let painting = false;
@@ -205,5 +205,4 @@ export function initE2({ art, parrot }) {
     swing(bangles.firstChild, { amp: 9, freq: 3.2, damp: 3.2, origin: '50% 100%' });
   });
 
-  parrot.guide(hand, 0.98, 0.05);
 }

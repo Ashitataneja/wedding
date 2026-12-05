@@ -40,13 +40,19 @@
     "blessings_title": "With the blessings of",
     "bride_family": "The bride's family",
     "groom_family": "The groom's family",
-    "blessings_line": "We can't wait to celebrate with you"
+    "blessings_line": "We can't wait to celebrate with you",
+    "pheras_before": "Tie the knot",
+    "pheras_before_line": "Then scroll slowly to walk the seven pheras",
+    "pheras_done": "Seven pheras complete",
+    "pheras_done_line": "Seven promises, for this life and every life after",
+    "and": "and",
+    "seconds": "seconds"
   },
   "events": [
     {
       "id": "haldi",
       "name": "Haldi",
-      "date": "2027-02-12",
+      "date": "2027-02-22",
       "time": "10:00",
       "endTime": "13:00",
       "venue": "TODO: Haldi venue name",
@@ -57,7 +63,7 @@
     {
       "id": "mehendi",
       "name": "Mehendi",
-      "date": "2027-02-12",
+      "date": "2027-02-22",
       "time": "16:00",
       "endTime": "20:00",
       "venue": "TODO: Mehendi venue name",
@@ -68,7 +74,7 @@
     {
       "id": "sangeet",
       "name": "Sangeet",
-      "date": "2027-02-13",
+      "date": "2027-02-23",
       "time": "19:00",
       "endTime": "23:30",
       "venue": "TODO: Sangeet venue name",
@@ -79,7 +85,7 @@
     {
       "id": "wedding",
       "name": "Wedding",
-      "date": "2027-02-14",
+      "date": "2027-02-24",
       "time": "18:00",
       "endTime": "23:59",
       "venue": "TODO: Wedding venue name",
@@ -105,5 +111,14 @@
   "families": {
     "bride": "TODO: Bride's family names",
     "groom": "TODO: Groom's family names"
-  }
+  },
+  "pheras": [
+    "For nourishment, and a home that is never short of food or love",
+    "For strength of body, mind and spirit",
+    "For prosperity, earned together honestly",
+    "For happiness, and love and respect for each other's families",
+    "For children, and care for every living being",
+    "For good health and a long life, through every season",
+    "For lifelong friendship, loyalty and togetherness"
+  ]
 }

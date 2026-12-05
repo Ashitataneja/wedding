@@ -6,13 +6,17 @@ import { content, formatDate, formatTime } from '../src/core/guest.js';
 import { petalsFrom, lightDiya } from '../src/core/nature.js';
 
 // Car timing (seconds). Adjust these to match the reference reel.
-const CAR = { drive: 2.8, brake: 0.9, door: 0.35, walk: 1.6, gates: 1.8 };
+const CAR = { drive: 2.8, brake: 0.9, door: 0.45, step: 0.44, gates: 2.2 };
+// Sizes are to scale: the groom (with his safa) stands about a quarter taller than the car.
+const CAR_W = 70; // % of the art width
+const GROOM_H = 25; // % of the art height
+const DOOR_X = 0.6; // where the door opens, as a fraction of the car image
 const ROUNDS = 7;
 
 export function initE4({ arts, parrot, ev }) {
   car(arts[0], parrot, ev);
   baraat(arts[1], parrot);
-  pheras(arts[2], parrot);
+  pheras(arts[2]);
 }
 
 /* ------------------------------------------------------------------ car -- */
@@ -31,15 +35,17 @@ function car(art, parrot, ev) {
   gsap.set(gR.firstChild, { transformOrigin: '100% 50%' });
 
   // car = wheels + body, moved as one; the body pitches on its springs
-  const carW = 88, carH = (carW * 421) / 800 / 1.5;
+  const carW = CAR_W, carH = (carW * 421) / 800 / 1.5, carL = 2;
   const rig = el('div', 'layer car-rig', art);
-  Object.assign(rig.style, { left: '6%', top: 92 - carH + '%', width: carW + '%', height: carH + '%' });
+  Object.assign(rig.style, { left: carL + '%', top: 92 - carH + '%', width: carW + '%', height: carH + '%' });
   const wheels = [21.8, 81.8].map((x) => {
     const w = layer(rig, 'E4_wheel', { l: x - 8, t: 87 - 15.2, w: 16, h: 30.4, alt: '' });
     return w.firstChild;
   });
   const body = frames(rig, ['E4_car_body', 'E4_car_door_open'], { l: 0, t: 0, w: 100, h: 100, alt: 'A white wedding car decorated with marigolds' });
-  const groom = frames(art, ['E4_groom_step_1', 'E4_groom_step_2'], { cx: 62, t: 70, w: 14, alt: `${content.couple.groom} in a sherwani and safa` });
+  const groomW = (GROOM_H * 1.5 * 372) / 800;
+  const doorX = carL + carW * DOOR_X; // % of art width
+  const groom = frames(art, ['E4_groom_step_1', 'E4_groom_step_2'], { cx: doorX, t: 93 - GROOM_H, w: groomW, alt: `${content.couple.groom} in a sherwani and safa` });
   groom.style.zIndex = 7; // in front of the car
   gsap.set(groom, { autoAlpha: 0 });
 
@@ -49,7 +55,7 @@ function car(art, parrot, ev) {
   async function play() {
     if (reduced) {
       body.show(1);
-      gsap.to(groom, { autoAlpha: 1, duration: 0.4 });
+      gsap.to(groom, { autoAlpha: 1, x: art.offsetWidth * ((carL + carW + groomW * 0.6 - doorX) / 100), duration: 0.4 });
       gsap.to([gL, gR], { autoAlpha: 0, duration: 0.5 });
       return;
     }
@@ -79,17 +85,32 @@ function car(art, parrot, ev) {
       .to(body, { rotation: 0, y: 0, duration: CAR.brake, ease: 'elastic.out(1, 0.35)' });
     body.fade(1, CAR.door);
     await wait(CAR.door * 1000 + 150);
-    // the groom steps out and walks to the front
-    gsap.set(groom, { x: -W() * 0.04, y: 4 });
-    let step = 0;
-    const walker = setInterval(() => groom.show(++step % 2), 260);
+    // the groom steps down out of the car, then walks clear of it. His legs are
+    // driven by the distance he covers, so the steps never slide.
+    const Wpx = W(), Hpx = art.offsetHeight;
+    const stepLen = Wpx * 0.045;
+    const dist = Wpx * ((carL + carW + groomW * 0.6 - doorX) / 100);
+    groom.show(0);
+    gsap.set(groom, { x: 0, y: Hpx * 0.025, scale: 0.95, transformOrigin: '50% 100%' });
     await gsap
       .timeline()
-      .to(groom, { autoAlpha: 1, duration: 0.3 })
-      .to(groom, { x: W() * 0.03, y: 0, duration: CAR.walk, ease: 'sine.inOut' }, 0)
-      .to(groom, { keyframes: { y: [0, -3, 0, -3, 0, -3, 0] }, duration: CAR.walk, ease: 'none' }, 0);
-    clearInterval(walker);
-    groom.fade(0, 0.15);
+      .to(groom, { autoAlpha: 1, duration: 0.25 })
+      .call(() => groom.show(1))
+      .to(groom, { y: 0, scale: 1, duration: 0.4, ease: 'power2.in' }, 0.1)
+      .call(() => groom.show(0));
+    const walk = { d: 0 };
+    await gsap.to(walk, {
+      d: dist,
+      duration: (dist / stepLen) * CAR.step,
+      ease: 'sine.inOut',
+      onUpdate: () => {
+        const n = walk.d / stepLen;
+        const fr = Math.floor(n) % 2;
+        if (fr !== groom.current) groom.show(fr);
+        gsap.set(groom, { x: walk.d, y: -Math.abs(Math.sin(Math.PI * n)) * Hpx * 0.006 });
+      },
+    });
+    groom.show(0);
     // the palace gates swing open
     sound.play('chime', { rate: 0.7 });
     gsap.to(gL.firstChild, { rotationY: -105, duration: CAR.gates, ease: 'power2.inOut' });
@@ -111,7 +132,7 @@ function car(art, parrot, ev) {
 
 function dust(art, rig, speed) {
   const r = rig.getBoundingClientRect(), a = art.getBoundingClientRect();
-  const p = layer(art, 'E4_dust', { l: 0, t: 0, w: 16, alt: '' });
+  const p = layer(art, 'E4_dust', { l: 0, t: 0, w: 16, alt: '', lazy: false });
   p.style.pointerEvents = 'none';
   p.style.zIndex = 4;
   const x = r.left - a.left + r.width * 0.02 - p.offsetWidth * 0.8;
@@ -163,12 +184,11 @@ function baraat(art, parrot) {
       });
     },
   });
-  parrot.guide(players[0].f, 0.2, -0.05);
 }
 
 function blast(art, player, bell) {
   const b = player.getBoundingClientRect(), a = art.getBoundingClientRect();
-  const p = layer(art, 'E4_blast', { l: 0, t: 0, w: 26, alt: '' });
+  const p = layer(art, 'E4_blast', { l: 0, t: 0, w: 26, alt: '', lazy: false });
   p.style.zIndex = 12;
   p.style.pointerEvents = 'none';
   const x = b.left - a.left + b.width * bell.x;
@@ -180,7 +200,7 @@ function blast(art, player, bell) {
 }
 
 /* --------------------------------------------------------------- pheras -- */
-function pheras(art, parrot) {
+function pheras(art) {
   const c = content.copy;
   art.classList.add('cream');
   el('h2', 'heading e4-pheras-title', art, { text: c.pheras_title });
@@ -245,41 +265,80 @@ function pheras(art, parrot) {
   handle.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), tie()));
 
   // --- seven rounds, linked to the scroll ---------------------------------------
+  // Each phera takes about one screen of scrolling. A card in the mandap says
+  // which phera it is and what it means; a diya lights as each one is completed.
+  const meanings = content.pheras || [];
+  const card = el('div', 'panel phera-card', art, { 'aria-live': 'polite' });
+  const cardNum = el('p', 'phera-num', card);
+  const cardText = el('p', 'phera-text', card);
+  const showCard = (num, text) => {
+    if (cardNum.textContent === num) return;
+    gsap
+      .timeline()
+      .to([cardNum, cardText], { autoAlpha: 0, y: -4, duration: 0.18, ease: 'power1.in' })
+      .call(() => {
+        cardNum.textContent = num;
+        cardText.textContent = text;
+      })
+      .to([cardNum, cardText], { autoAlpha: 1, y: 0, duration: 0.35, ease: 'power2.out', stagger: 0.06 });
+  };
+  showCard(c.pheras_before, c.pheras_before_line);
+
   const C = { x: 50, y: 81, rx: 28, ry: 5.5 };
   let lit = 0;
   let side = null;
+  let complete = false;
   function setWalk(p) {
     const phi = p * ROUNDS * Math.PI * 2;
     const a = phi % (Math.PI * 2);
     const front = a <= Math.PI;
+    const W = art.offsetWidth, H = art.offsetHeight;
     const x = C.x - C.rx * Math.cos(a), y = C.y + C.ry * Math.sin(a);
     const depth = (Math.sin(a) + 1) / 2; // 1 = nearest
-    gsap.set(walker, { x: (x / 100) * art.offsetWidth, y: (y / 100) * art.offsetHeight, scale: 0.78 + 0.22 * depth, zIndex: front ? 6 : 4 });
+    // a gentle rise and fall with each step, and the legs follow the distance walked
+    const R = Math.sqrt(((C.rx * W) ** 2 + (C.ry * H) ** 2) / 2) / 100;
+    const steps = (phi * R) / (W * 0.04);
+    gsap.set(walker, { x: (x / 100) * W, y: (y / 100) * H - Math.abs(Math.sin(Math.PI * steps)) * H * 0.004, scale: 0.78 + 0.22 * depth, zIndex: front ? 6 : 4 });
     if (side !== front) {
       side = front;
       // walking right in front of the fire, left behind it (E4_pheras_back is not in Figma yet)
       gsap.set(walker.children, { scaleX: front ? 1 : -1 });
-      walker.style.filter = front ? '' : 'brightness(0.88)';
     }
-    if (!reduced) {
-      const fr = Math.floor(phi * 2.2) % 2;
+    if (!reduced && p < 1) {
+      const fr = Math.floor(steps) % 2;
       if (fr !== walker.current) walker.show(fr);
     }
-    const done = Math.min(ROUNDS, Math.floor(p * ROUNDS + 0.02));
+    const done = Math.min(ROUNDS, Math.floor(p * ROUNDS + 0.001));
     while (lit < done) lightDiya(diyas[lit++]);
+    if (p >= 0.999) {
+      walker.show(0);
+      showCard(c.pheras_done, c.pheras_done_line);
+      if (!complete) {
+        complete = true;
+        petalsFrom(card, { count: 40, power: 1 });
+        sound.play('chime');
+      }
+    } else if (tied) {
+      const n = Math.min(ROUNDS - 1, Math.floor(p * ROUNDS));
+      showCard(`Phera ${n + 1} of ${ROUNDS}`, meanings[n] || '');
+    }
   }
   setWalk(0);
+  const ROUND_SCROLL = 85; // % of the screen height scrolled per phera
   ScrollTrigger.create({
     trigger: art,
     start: () => (art.offsetHeight < innerHeight ? 'center center' : 'top top'),
-    end: '+=170%',
+    end: `+=${ROUND_SCROLL * ROUNDS + 60}%`,
     pin: true,
     anticipatePin: 1,
-    scrub: reduced ? true : 0.8,
+    scrub: reduced ? true : 1.2,
     onUpdate: (st) => {
-      if (!tied && st.progress > 0.06) tie(); // never stuck: the knot ties itself if skipped
-      if (tied) setWalk(gsap.utils.clamp(0, 1, (st.progress - 0.06) / 0.9));
+      const lead = 0.04; // a short pause before the first phera
+      if (!tied && st.progress > lead) tie(); // never stuck: the knot ties itself if skipped
+      if (!tied) return;
+      // the last stretch of the pin holds on the finished scene
+      const p = gsap.utils.clamp(0, 1, (st.progress - lead) / 0.88);
+      setWalk(p);
     },
   });
-  parrot.guide(knot, 0.9, -0.6);
 }

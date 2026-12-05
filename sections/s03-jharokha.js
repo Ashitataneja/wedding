@@ -14,7 +14,6 @@ export function initS03({ art, parrot }) {
   // two shutters, hinged on their outer edges, swing open in 3D as you scroll
   const shutL = layer(art, 'S03_shutter', { l: 24.5, t: 33, w: 26, h: 36, alt: '' });
   const shutR = layer(art, 'S03_shutter', { l: 49.8, t: 33, w: 26, h: 36, alt: '', cls: 'mirror' });
-  [shutL, shutR].forEach((s) => el('div', 'shade', s));
 
   // parrots on the ledge (left faces in, right is mirrored)
   const birds = [
@@ -31,10 +30,6 @@ export function initS03({ art, parrot }) {
   el('p', 'names', panel, { text: `${content.couple.bride} & ${content.couple.groom}` });
   el('p', 'sub', panel, { text: c.s03_line });
 
-  const stamp = layer(art, 'S03_stamp', { cx: 72, cy: 76, w: 17, alt: '' });
-  el('span', 'stamp-tag', stamp, { text: content.couple.hashtag });
-  const mark = layer(art, 'S03_postmark', { cx: 79, cy: 74, w: 19, alt: '' });
-  gsap.set([stamp, mark], { autoAlpha: 0 });
 
   // --- shutters, linked to scroll ------------------------------------------
   let turned = false;
@@ -59,8 +54,7 @@ export function initS03({ art, parrot }) {
     tl.to([shutL, shutR], { autoAlpha: 0, duration: 1 });
   } else {
     tl.to([shutL.firstChild, shutR.firstChild], { rotationY: -118, duration: 1, ease: 'power1.inOut' }, 0)
-      .to([shutL.querySelector('.shade'), shutR.querySelector('.shade')], { opacity: 0.55, duration: 1, ease: 'power1.in' }, 0)
-      .fromTo(couple, { scale: 0.97, filter: 'brightness(0.75)' }, { scale: 1, filter: 'brightness(1)', duration: 1, ease: 'none' }, 0);
+      .fromTo(couple, { scale: 0.97 }, { scale: 1, duration: 1, ease: 'none' }, 0);
   }
 
   // --- tap the couple ------------------------------------------------------
@@ -73,23 +67,4 @@ export function initS03({ art, parrot }) {
     clearTimeout(back);
     back = setTimeout(() => couple.fade(0, 0.35), 2000);
   });
-
-  // --- stamp drops onto the scene, then the postmark thuds ------------------
-  ScrollTrigger.create({
-    trigger: stamp,
-    start: 'top 85%',
-    once: true,
-    onEnter: () => {
-      if (reduced) return gsap.to([stamp, mark], { autoAlpha: 1, duration: 0.4 });
-      const H = art.offsetHeight;
-      gsap
-        .timeline({ delay: 0.2 })
-        .fromTo(stamp, { autoAlpha: 0, y: -H * 0.25, rotation: -28, scale: 1.15 }, { autoAlpha: 1, y: 0, rotation: 7, scale: 1, duration: 0.85, ease: 'power2.in' })
-        .to(stamp, { x: 3, rotation: 6, duration: 0.25, ease: 'power2.out' })
-        .fromTo(mark, { autoAlpha: 0, scale: 1.7 }, { autoAlpha: 0.9, scale: 1, duration: 0.16, ease: 'power4.in' }, '+=0.15')
-        .to(stamp, { y: 2, duration: 0.06, yoyo: true, repeat: 1 }, '<0.14');
-    },
-  });
-
-  parrot.guide(couple, 0.92, 0.05);
 }
