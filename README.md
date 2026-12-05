@@ -51,7 +51,7 @@ Everything a guest reads is in `content.json`. Any value starting with `TODO` is
 2. Map each export to its design-doc name in `scripts/asset-map.json`.
 3. Run `python3 scripts/process_assets.py <export folder>` (needs Pillow, numpy and scipy). It removes plain backgrounds, trims transparent edges and writes `public/img/<name>.webp`. It also updates `src/asset-sizes.json`, so layout space is reserved before an image loads.
 
-After re-running it, also run `python3 scripts/fix_bulb_glow.py`. It replaces the ragged cream halo around the sangeet bulbs with a smooth glow.
+After re-running it, also run `python3 scripts/fix_bulb_glow.py` (smooth glow around the sangeet bulbs) and `python3 scripts/fix_enclosed_bg.py E3_dance_1 E3_dance_2 E3_dance_3` (removes background trapped between arms and legs).
 
 Any image missing from `public/img/` shows as a labelled grey box. Missing and renamed art is listed in `docs/asset-audit.md`. Where a section needs art that does not exist yet (for example the parrot's flying frames, `E4_pheras_back`, `S06_elephant_trunk_up`), the code uses a fallback until the image is added.
 
