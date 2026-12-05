@@ -20,3 +20,9 @@ guest links, dates and copy, swapping images, and deploying.
 - `public/img/`: web-ready images named after the design doc. `public/sound/` holds the placeholder sounds.
 - `scripts/asset-map.json` + `scripts/process_assets.py`: turn the Figma exports into `public/img`.
 - `docs/asset-audit.md`: missing and renamed artwork.
+
+## Deploy (GitHub Pages)
+
+Every push to `main` builds the site and publishes `dist/` with the workflow in
+`.github/workflows/deploy.yml`. One-time setting: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+Live address: https://ashitataneja.github.io/wedding/ (add `?g=friends` etc. for guest links).
